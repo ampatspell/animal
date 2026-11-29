@@ -1,21 +1,15 @@
 #include "app.h"
+#include "cat.h"
 #include "util.h"
 #include <M5Unified.h>
 
+#define CAT_FRAME_MS 700
+
 struct App {
-  uint8_t unused; // placeholder until the app owns module refs
+  CatRef cat;
 };
 
 static AppRef s_app;
-
-static void prv_draw(void) {
-  M5.Display.setEpdMode(epd_mode_t::epd_quality);
-  M5.Display.fillScreen(TFT_WHITE);
-  M5.Display.setTextColor(TFT_BLACK, TFT_WHITE);
-  M5.Display.setTextDatum(middle_center);
-  M5.Display.setFont(&fonts::FreeSansBold18pt7b);
-  M5.Display.drawString("Hey there", M5.Display.width() / 2, M5.Display.height() / 2);
-}
 
 AppRef app_init(void) {
   if (s_app) {
@@ -30,8 +24,22 @@ AppRef app_init(void) {
   GUARD_NOT_NULL(app, "Failed to allocate App");
   memset(app, 0, sizeof(struct App));
 
+  // One full refresh to clear the panel, then fast partial refreshes for the animation.
+  M5.Display.setEpdMode(epd_mode_t::epd_quality);
+  M5.Display.fillScreen(TFT_WHITE);
+  M5.Display.setEpdMode(epd_mode_t::epd_fastest);
+
+  app->cat = cat_init(CatOptions{
+      .x = (int16_t)((M5.Display.width() - CAT_FRAME_WIDTH) / 2),
+      .y = (int16_t)((M5.Display.height() - CAT_FRAME_HEIGHT) / 2),
+      .frame_ms = CAT_FRAME_MS,
+  });
+  if (!app->cat) {
+    free(app);
+    return NULL;
+  }
+
   s_app = app;
-  prv_draw();
   return app;
 }
 
@@ -39,13 +47,15 @@ void app_loop(AppRef app) {
   if (!app) {
     return;
   }
-  M5.delay(1000);
+  cat_update(app->cat);
+  M5.delay(10);
 }
 
 void app_deinit(AppRef app) {
   if (!app) {
     return;
   }
+  cat_deinit(app->cat);
   if (s_app == app) {
     s_app = NULL;
   }

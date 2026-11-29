@@ -2,6 +2,28 @@
 
 Arduino sketch for the **M5Stack CoreInk** (ESP32-PICO-D4, 1.54" 200x200 e-ink). Board: `esp32:esp32:m5stack_coreink`, libraries: M5Unified + M5GFX.
 
+## Build
+
+`arduino-cli` isn't on PATH; use the one bundled with the Arduino IDE:
+
+```bash
+"/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/arduino-cli" compile \
+  --fqbn "esp32:esp32:m5stack_coreink:PartitionScheme=default,CPUFreq=240,FlashMode=qio,FlashFreq=80,FlashSize=4M,UploadSpeed=1500000,LoopCore=1,EventsCore=1,DebugLevel=none,EraseFlash=none" \
+  --build-path build .
+```
+
+## Art
+
+Cat frames are drawn in code by [tools/cat_frames.py](tools/cat_frames.py) and written to `src/cat_frames.h` (generated, committed; don't edit by hand). Black lines on white, 1-bit, 100x100 px per frame.
+
+```bash
+uv run tools/cat_frames.py --preview /path/to/preview.png   # regenerate + preview on a 200x200 screen
+```
+
+Look at the preview after every art change before building.
+
+**Every cat state follows `tools/reference/cat.png`** (git-ignored; Simon's Cat-style): head and body one rounded blob in 3/4 view, pointed ear mid-top + squarish ear top-right, big oval eyes with dot pupils, small mouth loop, front-leg lines, scalloped toes, fluffy tail lying on the ground to the left, hatched ground. Draw it, don't trace it. States change eyes, mouth, tail and props (hearts, Zzz…), never the silhouette; reuse `draw_cat()`.
+
 ## Code style: modules with opaque types
 
 Same conventions as the user's Pebble C projects (`pebble` skill, `c-modules.md`), adapted to Arduino. Write C-style code in C++ files (M5Unified is C++, so modules are `.cpp`).
