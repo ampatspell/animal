@@ -1,5 +1,6 @@
 #include "app.h"
 #include "cat.h"
+#include "demo.h"
 #include "device.h"
 #include "game.h"
 #include "runloop.h"
@@ -8,6 +9,7 @@
 struct App {
   DeviceRef device;
   GameRef game;
+  DemoRef demo;
   RunloopRef runloop;
 };
 
@@ -19,6 +21,7 @@ static void prv_did_woke_up(DeviceWake wake, void *context) {
 static void prv_update(void *context) {
   AppRef app = (AppRef)context;
   game_update(app->game);
+  demo_update(app->demo);
 }
 
 static void prv_will_go_to_sleep(RunloopSleep reason, void *context) {
@@ -48,6 +51,14 @@ AppRef app_init(void) {
     return NULL;
   }
 
+  app->demo = demo_init(DemoOptions{.device = app->device});
+  if (!app->demo) {
+    game_deinit(app->game);
+    device_deinit(app->device);
+    free(app);
+    return NULL;
+  }
+
   app->runloop = runloop_init(RunloopOptions{
       .device = app->device,
       .handlers =
@@ -59,6 +70,7 @@ AppRef app_init(void) {
       .context = app,
   });
   if (!app->runloop) {
+    demo_deinit(app->demo);
     game_deinit(app->game);
     device_deinit(app->device);
     free(app);
@@ -87,6 +99,7 @@ void app_deinit(AppRef app) {
     return;
   }
   runloop_deinit(app->runloop);
+  demo_deinit(app->demo);
   game_deinit(app->game);
   device_deinit(app->device);
   free(app);

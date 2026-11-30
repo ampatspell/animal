@@ -34,6 +34,16 @@ How a pose is rendered (`pose()`): the sheet cell is mapped to colour classes, t
 
 Poses are named sheet cells (`SIT_FRONT`, `SIT_BACK`, `WALK_BACK`, `CURLED_ASLEEP`, `LOAF_FRONT`, …; `(row, col, hflip, vflip, facing, quarter_turns)`). `f.put(spec, cx, dx, dy)` stands a pose on `FLOOR` with a dithered shadow; use the back-view cells too (sad turns its back, wet walks away). Animations are listed in `ANIMATIONS`, `FRAME_COUNT` (4) frames each; the header gets a `CatAnimation` enum and names from that list.
 
+### Game Boy-style cat
+
+A second, separate cat: a 64 x 64 chibi tabby drawn entirely by [tools/gb_cat.py](tools/gb_cat.py) from vector parts (no reference sheet), 1-bit with outlines and Bayer dither. Each state in `STATES` is a function of the frame number (`FRAMES` = 5). The script writes `tools/reference/gb-cat-sheet.png` (one row per state) and `src/gb_cat_frames.{h,cpp}` (`GbCatAnimation`, `gb_cat_frames`, 512 bytes a frame) — generated and committed; don't edit by hand. [src/demo.cpp](src/demo.cpp) plays every animation on the device at 2x (dial up/down: previous/next, press: pause).
+
+```bash
+uv run tools/gb_cat.py                                   # regenerate the sheet and src/gb_cat_frames.{h,cpp}
+uv run tools/gb_cat.py --gif /path/to/anim.gif           # + every state animating side by side
+uv run tools/gb_cat.py --preview /path/to/preview.png    # + labelled 3x contact sheet
+```
+
 ## Code style: modules with opaque types
 
 Same conventions as the user's Pebble C projects (`pebble` skill, `c-modules.md`), adapted to Arduino. Write C-style code in C++ files (M5Unified is C++, so modules are `.cpp`).
