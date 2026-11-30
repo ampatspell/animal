@@ -1,13 +1,10 @@
 #include "app.h"
 #include "cat.h"
 #include "device.h"
-#include "state.h"
 #include "util.h"
-#include <M5Unified.h>
 
 struct App {
   DeviceRef device;
-  StateRef state;
   CatRef cat;
 };
 
@@ -34,20 +31,12 @@ AppRef app_init(void) {
   memset(app, 0, sizeof(struct App));
   app->device = device;
 
-  app->state = state_init(StateOptions{.device = app->device});
-  if (!app->state) {
-    device_deinit(app->device);
-    free(app);
-    return NULL;
-  }
-
   // One full refresh to clear the panel; later drawing uses fast partial refreshes.
   device_full_refresh(app->device, NULL, NULL);
 
   // Starts paused: it draws nothing until cat_set_paused(app->cat, false).
   app->cat = cat_init(CatOptions{.device = app->device});
   if (!app->cat) {
-    state_deinit(app->state);
     device_deinit(app->device);
     free(app);
     return NULL;
@@ -60,12 +49,13 @@ void app_loop(AppRef app) {
   if (!app) {
     return;
   }
-  device_update(app->device);
-  if (M5.BtnB.wasPressed()) {
+  DeviceRef device = app->device;
+  device_update(device);
+  if (device_get_buttons(device)->press->wasPressed()) {
     prv_deep_sleep(app);
   }
   cat_update(app->cat);
-  device_delay(app->device, 10);
+  device_delay(device, 10);
 }
 
 void app_deinit(AppRef app) {
@@ -73,7 +63,6 @@ void app_deinit(AppRef app) {
     return;
   }
   cat_deinit(app->cat);
-  state_deinit(app->state);
   device_deinit(app->device);
   free(app);
 }

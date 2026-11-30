@@ -17,6 +17,7 @@
 
 struct Device {
   bool woke;
+  DeviceButtons buttons;
   ClockRef clock;                      // NULL if the RTC is missing
   int16_t battery_mv[BATTERY_SAMPLES]; // ring of voltage samples, mV
   uint8_t battery_count;               // samples taken, up to BATTERY_SAMPLES
@@ -99,6 +100,13 @@ DeviceRef device_init(void) {
   DeviceRef device = (DeviceRef)malloc(sizeof(struct Device));
   GUARD_NOT_NULL(device, "Failed to allocate Device");
   memset(device, 0, sizeof(struct Device));
+  device->buttons = DeviceButtons{
+      .up = &M5.BtnA,
+      .press = &M5.BtnB,
+      .down = &M5.BtnC,
+      .top = &M5.BtnEXT,
+      .power = &M5.BtnPWR,
+  };
 
   device->woke = prv_woke_from_deep_sleep();
   LOG_INFO("%s", device->woke ? "Waking from deep sleep" : "Starting");
@@ -148,6 +156,13 @@ bool device_is_charging(DeviceRef device) {
     return true;
   }
   return device->battery_count >= 2 && newest - prv_battery_oldest(device) >= BATTERY_RISE_MV;
+}
+
+const DeviceButtons *device_get_buttons(DeviceRef device) {
+  if (!device) {
+    return NULL;
+  }
+  return &device->buttons;
 }
 
 M5GFX *device_get_display(DeviceRef device) {
