@@ -51,14 +51,8 @@ static void prv_start(RunloopRef runloop) {
 }
 
 RunloopRef runloop_init(RunloopOptions options) {
-  if (!options.device) {
-    LOG_ERROR("Runloop needs a device");
-    return NULL;
-  }
-
-  RunloopRef runloop = (RunloopRef)malloc(sizeof(struct Runloop));
-  GUARD_NOT_NULL(runloop, "Failed to allocate Runloop");
-  memset(runloop, 0, sizeof(struct Runloop));
+  GUARD_OPTIONS(options.device, "Runloop needs a device");
+  ALLOC_REF(RunloopRef, runloop);
   runloop->device = options.device;
   runloop->handlers = options.handlers;
   runloop->context = options.context;

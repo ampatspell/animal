@@ -55,14 +55,8 @@ static bool prv_set_from_upload(void) {
 #endif
 
 ClockRef clock_init(void) {
-  if (!M5.Rtc.isEnabled()) {
-    LOG_ERROR("Clock: no RTC");
-    return NULL;
-  }
-
-  ClockRef clock = (ClockRef)malloc(sizeof(struct Clock));
-  GUARD_NOT_NULL(clock, "Failed to allocate Clock");
-  memset(clock, 0, sizeof(struct Clock));
+  GUARD_OPTIONS(M5.Rtc.isEnabled(), "Clock needs RTC");
+  ALLOC_REF(ClockRef, clock);
 
   bool lost = M5.Rtc.getVoltLow(); // backup power dropped at some point: the running time is garbage
   bool set = false;

@@ -86,13 +86,8 @@ struct Ticker {
 static void prv_fire(TickerRef ticker) { ... }   // private: prv_ prefix
 
 TickerRef ticker_init(uint32_t interval_ms, TickerHandler handler, void *context) {
-  if (interval_ms == 0) {
-    LOG_ERROR("Ticker interval must be > 0");
-    return NULL;
-  }
-  TickerRef ticker = (TickerRef)malloc(sizeof(struct Ticker));
-  GUARD_NOT_NULL(ticker, "Failed to allocate Ticker");
-  memset(ticker, 0, sizeof(struct Ticker));
+  GUARD_OPTIONS(interval_ms > 0, "Ticker interval must be > 0");
+  ALLOC_REF(TickerRef, ticker);
   ticker->interval_ms = interval_ms;
   ticker->handler = handler;
   ticker->context = context;
@@ -108,8 +103,8 @@ void ticker_deinit(TickerRef ticker) {
 ```
 
 - Includes: own header first, then `util.h`, then library headers.
-- Allocate with `malloc` + `GUARD_NOT_NULL` + `memset(…, 0, …)` (cast the `malloc` result; this is C++). Structs hold only plain data and pointers.
-- Validate options at the top of `_init` with `LOG_ERROR` and `return NULL`; free partial allocations on failure.
+- Allocate with `ALLOC_REF(<Name>Ref, name)` (util.h): declares `name`, `calloc`s the struct zeroed, and logs and returns NULL if there's no memory. Where a failure needs cleanup first (e.g. a second allocation, or `App` freeing the device), `calloc`/`malloc` and check by hand (cast the result; this is C++). Structs hold only plain data and pointers.
+- Validate options at the top of `_init` with `GUARD_OPTIONS(<what valid options look like>, fmt, ...)` (util.h; logs and returns NULL); free partial allocations on failure.
 - Every public function is NULL-safe: `_deinit(NULL)` is a no-op, getters return 0/NULL, setters return.
 - Setters return early when the value is unchanged; state setters call their change handler only on a real change.
 - Call handlers only if non-NULL: `if (x->handler) x->handler(..., x->context);`
@@ -135,6 +130,22 @@ void ticker_deinit(TickerRef ticker) {
       return NULL;                                                                                                     \
     }                                                                                                                  \
   } while (0)
+
+// At the top of an _init: unless the options are `valid`, logs fmt and returns NULL. `valid` is what good options
+// look like, e.g. GUARD_OPTIONS(options.device && options.cat, "Demo needs a device and a cat").
+#define GUARD_OPTIONS(valid, fmt, ...)                                                                                 \
+  do {                                                                                                                 \
+    if (!(valid)) {                                                                                                    \
+      LOG_ERROR(fmt, ##__VA_ARGS__);                                                                                   \
+      return NULL;                                                                                                     \
+    }                                                                                                                  \
+  } while (0)
+
+// In an _init: declares `ref` of type `type` (a <Name>Ref) pointing at a new, zeroed struct; logs and returns NULL
+// from the _init if there's no memory. It declares a variable, so use it as a statement of its own.
+#define ALLOC_REF(type, ref)                                                                                           \
+  type ref = (type)calloc(1, sizeof(*ref));                                                                            \
+  GUARD_NOT_NULL(ref, "Failed to allocate " #ref)
 
 #ifndef MIN
 #define MIN(a, b) ((a) < (b) ? (a) : (b))

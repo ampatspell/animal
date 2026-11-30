@@ -125,9 +125,7 @@ DeviceRef device_init(void) {
   cfg.clear_display = esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_TIMER;
   M5.begin(cfg);
 
-  DeviceRef device = (DeviceRef)malloc(sizeof(struct Device));
-  GUARD_NOT_NULL(device, "Failed to allocate Device");
-  memset(device, 0, sizeof(struct Device));
+  ALLOC_REF(DeviceRef, device);
   device->buttons = DeviceButtons{
       .up = &M5.BtnA,
       .press = &M5.BtnB,

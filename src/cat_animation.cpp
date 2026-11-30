@@ -17,18 +17,10 @@ struct CatAnimator {
 };
 
 CatAnimationRef cat_animation_init(CatAnimationOptions options) {
-  if (!options.cat) {
-    LOG_ERROR("CatAnimation needs a cat");
-    return NULL;
-  }
-  if ((unsigned)options.animation >= CAT_ANIMATION_COUNT) {
-    LOG_ERROR("CatAnimation %d out of range", (int)options.animation);
-    return NULL;
-  }
-
-  CatAnimationRef cat_animation = (CatAnimationRef)malloc(sizeof(struct CatAnimator));
-  GUARD_NOT_NULL(cat_animation, "Failed to allocate CatAnimation");
-  memset(cat_animation, 0, sizeof(struct CatAnimator));
+  GUARD_OPTIONS(options.cat, "CatAnimation needs a cat");
+  GUARD_OPTIONS((unsigned)options.animation < CAT_ANIMATION_COUNT, "CatAnimation %d out of range",
+                (int)options.animation);
+  ALLOC_REF(CatAnimationRef, cat_animation);
   cat_animation->cat = options.cat;
   cat_animation->animation = options.animation;
   cat_animation->needs_render = true;

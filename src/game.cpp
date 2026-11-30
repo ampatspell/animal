@@ -12,14 +12,8 @@ struct Game {
 };
 
 GameRef game_init(GameOptions options) {
-  if (!options.device) {
-    LOG_ERROR("Game needs a device");
-    return NULL;
-  }
-
-  GameRef game = (GameRef)malloc(sizeof(struct Game));
-  GUARD_NOT_NULL(game, "Failed to allocate Game");
-  memset(game, 0, sizeof(struct Game));
+  GUARD_OPTIONS(options.device, "Game needs a device");
+  ALLOC_REF(GameRef, game);
   game->device = options.device;
 
   M5GFX *display = device_get_display(options.device);

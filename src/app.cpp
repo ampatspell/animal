@@ -31,13 +31,12 @@ AppRef app_init(void) {
     return NULL;
   }
 
-  AppRef app = (AppRef)malloc(sizeof(struct App));
+  AppRef app = (AppRef)calloc(1, sizeof(struct App));
   if (!app) {
     LOG_ERROR("Failed to allocate App");
     device_deinit(device);
     return NULL;
   }
-  memset(app, 0, sizeof(struct App));
   app->device = device;
 
   app->game = game_init(GameOptions{.device = app->device});

@@ -35,18 +35,10 @@ static void prv_scale(CatRef cat, const uint8_t *frame) {
 }
 
 CatRef cat_init(CatOptions options) {
-  if (!options.device) {
-    LOG_ERROR("Cat needs a device");
-    return NULL;
-  }
-  if (options.scale < 1 || options.scale > CAT_MAX_SCALE) {
-    LOG_ERROR("Cat scale must be 1-%d, not %d", CAT_MAX_SCALE, options.scale);
-    return NULL;
-  }
-
-  CatRef cat = (CatRef)malloc(sizeof(struct Cat));
-  GUARD_NOT_NULL(cat, "Failed to allocate Cat");
-  memset(cat, 0, sizeof(struct Cat));
+  GUARD_OPTIONS(options.device, "Cat needs a device");
+  GUARD_OPTIONS(options.scale >= 1 && options.scale <= CAT_MAX_SCALE, "Cat scale must be 1-%d, not %d", CAT_MAX_SCALE,
+                options.scale);
+  ALLOC_REF(CatRef, cat);
   cat->device = options.device;
   cat->x = options.x;
   cat->y = options.y;

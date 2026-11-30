@@ -42,14 +42,8 @@ static void prv_did_finish_loop(CatAnimation animation, void *context) {
 }
 
 DemoRef demo_init(DemoOptions options) {
-  if (!options.device || !options.cat) {
-    LOG_ERROR("Demo needs a device and a cat");
-    return NULL;
-  }
-
-  DemoRef demo = (DemoRef)malloc(sizeof(struct Demo));
-  GUARD_NOT_NULL(demo, "Failed to allocate Demo");
-  memset(demo, 0, sizeof(struct Demo));
+  GUARD_OPTIONS(options.device && options.cat, "Demo needs a device and a cat");
+  ALLOC_REF(DemoRef, demo);
   demo->device = options.device;
   demo->cat_animation = cat_animation_init(CatAnimationOptions{
       .cat = options.cat,
