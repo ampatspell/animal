@@ -110,6 +110,15 @@ uint32_t clock_get_seconds(ClockRef clock) {
   return prv_days(t.year, t.month, t.day) * 86400u + t.hour * 3600u + t.minute * 60u + t.second;
 }
 
+void clock_log(ClockRef clock) {
+  ClockTime t;
+  if (!clock_get_time(clock, &t)) {
+    LOG_INFO("Time unknown");
+    return;
+  }
+  LOG_INFO("Time %04d-%02d-%02d %02d:%02d:%02d", t.year, t.month, t.day, t.hour, t.minute, t.second);
+}
+
 void clock_deinit(ClockRef clock) {
   if (!clock) {
     return;

@@ -9,6 +9,7 @@
 #define LABEL_Y 184 // centre of the animation name under the cat
 #define LABEL_H 24
 #define SLEEP_PIN GPIO_NUM_38   // dial press (M5.BtnB) toggles sleep
+#define POWER_HOLD_PIN GPIO_NUM_12 // keeps the CoreInk powered on battery; latched high through deep sleep
 #define SLEEP_FRAME 1           // shown while asleep: the 2nd frame of the sleeping animation
 #define SERIAL_BAUD 115200      // LOG_* output; M5Unified leaves Serial off unless asked
 #define TIME_LOG_MS 30000       // how often the current time is logged
@@ -20,14 +21,11 @@ struct App {
 };
 
 static AppRef s_app;
+// Survives deep sleep (RTC memory): the animation to come back to on wake.
+static RTC_DATA_ATTR CatAnimation s_resume_animation = CAT_ANIMATION_HAPPY;
 
 static void prv_log_time(AppRef app) {
-  ClockTime now;
-  if (clock_get_time(app->clock, &now)) {
-    LOG_INFO("Time %04d-%02d-%02d %02d:%02d:%02d", now.year, now.month, now.day, now.hour, now.minute, now.second);
-  } else {
-    LOG_INFO("Time unknown");
-  }
+  clock_log(app->clock);
   app->time_logged_ms = millis();
 }
 
@@ -68,21 +66,18 @@ static void prv_full_refresh(AppRef app, bool sleeping_cat) {
   M5.Display.endWrite();
 }
 
-// Blocks while asleep: shows the sleeping cat, light-sleeps until the dial is pressed again, then clears the
-// screen and resumes the current animation.
+// Never returns: shows the sleeping cat and deep-sleeps until the dial is pressed again. Waking restarts the
+// sketch; app_init then resumes the current animation (kept in s_resume_animation).
 static void prv_sleep(AppRef app) {
   cat_set_paused(app->cat, true);
   prv_full_refresh(app, true);
   M5.Display.waitDisplay();
   prv_wait_for_release();
-  LOG_INFO("Sleeping until the dial is pressed");
-  Serial.flush(); // the UART stops in light sleep: send the line first
-  power_light_sleep_until_low(SLEEP_PIN);
-  M5.update();
-  prv_wait_for_release(); // the press that woke us shouldn't count again
-  LOG_INFO("Awake");
-  prv_log_time(app);
-
+  s_resume_animation = cat_get_animation(app->cat);
+  LOG_INFO("Deep sleep until the dial is pressed");
+  Serial.flush(); // send the line before the UART powers down
+  power_deep_sleep_until_low(SLEEP_PIN, POWER_HOLD_PIN);
+  LOG_ERROR("Deep sleep failed"); // only reached if the wake-up couldn't be armed
   prv_full_refresh(app, false);
   M5.Display.setEpdMode(epd_mode_t::epd_fastest);
   cat_set_paused(app->cat, false);
@@ -98,7 +93,13 @@ AppRef app_init(void) {
   auto cfg = M5.config();
   cfg.serial_baudrate = SERIAL_BAUD;
   M5.begin(cfg);
-  LOG_INFO("animal starting");
+  bool woke = power_woke_from_deep_sleep(POWER_HOLD_PIN);
+  LOG_INFO("%s", woke ? "animal waking from deep sleep" : "animal starting");
+  if (woke) {
+    prv_wait_for_release(); // the press that woke us shouldn't count as a new one
+  } else {
+    s_resume_animation = CAT_ANIMATION_HAPPY;
+  }
 
   AppRef app = (AppRef)malloc(sizeof(struct App));
   GUARD_NOT_NULL(app, "Failed to allocate App");
@@ -119,7 +120,7 @@ AppRef app_init(void) {
       .x = (int16_t)((M5.Display.width() - CAT_FRAME_WIDTH) / 2),
       .y = (int16_t)((LABEL_Y - LABEL_H / 2 - CAT_FRAME_HEIGHT) / 2),
       .frame_ms = CAT_FRAME_MS,
-      .animation = CAT_ANIMATION_HAPPY,
+      .animation = s_resume_animation < CAT_ANIMATION_COUNT ? s_resume_animation : CAT_ANIMATION_HAPPY,
   });
   if (!app->cat) {
     clock_deinit(app->clock);

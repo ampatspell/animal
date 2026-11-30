@@ -32,4 +32,7 @@ bool clock_get_time(ClockRef clock, ClockTime *out);
 // power-offs. 0 when the time isn't known (see clock_get_time) or for NULL.
 uint32_t clock_get_seconds(ClockRef clock);
 
+// Logs the current time ("Time 2026-11-30 18:02:27"), or "Time unknown" when it isn't known or for NULL.
+void clock_log(ClockRef clock);
+
 void clock_deinit(ClockRef clock);

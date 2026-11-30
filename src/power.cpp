@@ -2,12 +2,22 @@
 #include "util.h"
 #include <esp_sleep.h>
 
-void power_light_sleep_until_low(gpio_num_t pin) {
-  gpio_wakeup_enable(pin, GPIO_INTR_LOW_LEVEL);
-  esp_sleep_enable_gpio_wakeup();
-  if (esp_light_sleep_start() != ESP_OK) {
-    LOG_ERROR("Light sleep failed");
+void power_deep_sleep_until_low(gpio_num_t pin, gpio_num_t hold_pin) {
+  if (esp_sleep_enable_ext0_wakeup(pin, 0) != ESP_OK) {
+    LOG_ERROR("GPIO%d can't wake from deep sleep", (int)pin);
+    return;
   }
-  gpio_wakeup_disable(pin);
-  esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_GPIO);
+  if (hold_pin != GPIO_NUM_NC) {
+    gpio_hold_en(hold_pin);
+    gpio_deep_sleep_hold_en();
+  }
+  esp_deep_sleep_start();
+}
+
+bool power_woke_from_deep_sleep(gpio_num_t hold_pin) {
+  if (hold_pin != GPIO_NUM_NC) {
+    gpio_hold_dis(hold_pin);
+    gpio_deep_sleep_hold_dis();
+  }
+  return esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0;
 }
