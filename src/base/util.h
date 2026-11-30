@@ -29,6 +29,17 @@
   type ref = (type)calloc(1, sizeof(*ref));                                                                            \
   GUARD_NOT_NULL(ref, "Failed to allocate " #ref)
 
+// In an _init, after something it creates: unless `valid`, calls deinit(ref) and returns NULL from the _init. The
+// struct is zeroed (ALLOC_REF) and every _deinit takes NULL, so deinit frees just what was created so far. Logs nothing
+// (the failed _init has), e.g. GUARD_INIT(game->cat, game_deinit, game).
+#define GUARD_INIT(valid, deinit, ref)                                                                                 \
+  do {                                                                                                                 \
+    if (!(valid)) {                                                                                                    \
+      deinit(ref);                                                                                                     \
+      return NULL;                                                                                                     \
+    }                                                                                                                  \
+  } while (0)
+
 #ifndef MIN
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #endif

@@ -19,7 +19,8 @@ typedef struct {
 // The M5Stack CoreInk itself: starts M5Unified with this project's configuration (Serial at 115200 for LOG_*),
 // owns the board pins (dial press GPIO38 wakes it, power hold GPIO12 keeps it on when on battery), deep sleep and
 // the wall clock (battery-backed RTC, see clock.h).
-// Create it first; everything else uses M5.* after it. Create only one; returns NULL if allocation fails.
+// Create it first; everything else uses M5.* after it. Create only one; returns NULL if the RTC is missing or
+// allocation fails.
 DeviceRef device_init(void);
 
 // Why the sketch is running.
@@ -33,8 +34,7 @@ typedef enum {
 // been released by the time device_init returns, so it doesn't count as a new press. DEVICE_WAKE_NONE for NULL.
 DeviceWake device_get_wake(DeviceRef device);
 
-// The wall clock, created by device_init and freed by device_deinit. NULL if the board's RTC is missing (the device
-// still works, without wall time) and for NULL.
+// The wall clock, created by device_init and freed by device_deinit. NULL for NULL.
 ClockRef device_get_clock(DeviceRef device);
 
 // Battery charge, 0-100 %, estimated from the battery voltage (linear from 3.3 V = 0 to 4.15 V = 100; the CoreInk
@@ -47,6 +47,19 @@ int8_t device_get_battery_level(DeviceRef device);
 // few minutes after unplugging, and after a wake from deep sleep the "rising" part needs a few new samples. false
 // for NULL.
 bool device_is_charging(DeviceRef device);
+
+// The battery at a glance.
+typedef struct {
+  int16_t voltage_mv; // the latest sample (device_update takes one a minute), mV; 0 if none could be read
+  int8_t level;       // 0-100 %, -1 if it can't be read (see device_get_battery_level)
+  bool charging;      // best guess (see device_is_charging)
+} DeviceBatteryState;
+
+// Voltage, level and charging together. voltage_mv 0, level -1 and charging false for NULL.
+DeviceBatteryState device_get_battery_state(DeviceRef device);
+
+// Logs device_get_battery_state as one LOG_INFO line. No-op for NULL.
+void device_log_battery_state(DeviceRef device);
 
 // All buttons; points into the device, valid until device_deinit. NULL for NULL.
 const DeviceButtons *device_get_buttons(DeviceRef device);

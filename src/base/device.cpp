@@ -20,7 +20,7 @@
 struct Device {
   DeviceWake wake;
   DeviceButtons buttons;
-  ClockRef clock;                      // NULL if the RTC is missing
+  ClockRef clock;
   int16_t battery_mv[BATTERY_SAMPLES]; // ring of voltage samples, mV
   uint8_t battery_count;               // samples taken, up to BATTERY_SAMPLES
   uint8_t battery_next;                // ring slot for the next sample
@@ -61,8 +61,7 @@ static void prv_sample_battery(DeviceRef device) {
     device->battery_count++;
   }
 #if BATTERY_LOG
-  LOG_INFO("Battery %d mV (%+d over %d samples), %d%%, charging: %s", mv, mv - prv_battery_oldest(device),
-           device->battery_count, device_get_battery_level(device), device_is_charging(device) ? "yes" : "no");
+  device_log_battery_state(device);
 #endif
 }
 
@@ -133,14 +132,16 @@ DeviceRef device_init(void) {
       .top = &M5.BtnEXT,
       .power = &M5.BtnPWR,
   };
-
   device->wake = prv_woke_from_deep_sleep();
+
   if (device->wake == DEVICE_WAKE_BUTTON) {
     M5.update();
     prv_wait_for_dial_release(); // the press that woke us shouldn't count as a new one
   }
 
   device->clock = clock_init();
+  GUARD_INIT(device->clock, device_deinit, device);
+
   clock_log(device->clock);
   prv_sample_battery(device);
 
@@ -181,6 +182,25 @@ bool device_is_charging(DeviceRef device) {
     return true;
   }
   return device->battery_count >= 2 && newest - prv_battery_oldest(device) >= BATTERY_RISE_MV;
+}
+
+DeviceBatteryState device_get_battery_state(DeviceRef device) {
+  if (!device) {
+    return DeviceBatteryState{.voltage_mv = 0, .level = -1, .charging = false};
+  }
+  return DeviceBatteryState{
+      .voltage_mv = device->battery_count > 0 ? prv_battery_newest(device) : (int16_t)0,
+      .level = device_get_battery_level(device),
+      .charging = device_is_charging(device),
+  };
+}
+
+void device_log_battery_state(DeviceRef device) {
+  if (!device) {
+    return;
+  }
+  DeviceBatteryState state = device_get_battery_state(device);
+  LOG_INFO("Battery %d mV, %d%%, charging: %s", state.voltage_mv, state.level, state.charging ? "yes" : "no");
 }
 
 const DeviceButtons *device_get_buttons(DeviceRef device) {

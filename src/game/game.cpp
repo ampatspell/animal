@@ -13,20 +13,15 @@ struct Game {
 
 GameRef game_init(GameOptions options) {
   GUARD_OPTIONS(options.device, "Game needs a device");
+
   ALLOC_REF(GameRef, game);
   game->device = options.device;
 
   game->cat = cat_init(CatOptions{.device = options.device, .scale = GAME_CAT_SCALE});
-  if (!game->cat) {
-    free(game);
-    return NULL;
-  }
+  GUARD_INIT(game->cat, game_deinit, game);
+
   game->cat_demo = cat_demo_init(CatDemoOptions{.device = options.device, .cat = game->cat});
-  if (!game->cat_demo) {
-    cat_deinit(game->cat);
-    free(game);
-    return NULL;
-  }
+  GUARD_INIT(game->cat_demo, game_deinit, game);
 
   return game;
 }

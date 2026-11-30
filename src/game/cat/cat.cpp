@@ -44,7 +44,7 @@ CatRef cat_init(CatOptions options) {
   cat->pixels = (uint8_t *)malloc((size_t)cat->stride * cat->size);
   if (!cat->pixels) {
     LOG_ERROR("Failed to allocate Cat pixels");
-    free(cat);
+    cat_deinit(cat);
     return NULL;
   }
 

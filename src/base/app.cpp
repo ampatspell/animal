@@ -1,6 +1,6 @@
 #include "app.h"
-#include "device.h"
 #include "../game/game.h"
+#include "device.h"
 #include "runloop.h"
 #include "util.h"
 
@@ -26,25 +26,13 @@ static void prv_will_go_to_sleep(RunloopSleep reason, void *context) {
 }
 
 AppRef app_init(void) {
-  DeviceRef device = device_init();
-  if (!device) {
-    return NULL;
-  }
+  ALLOC_REF(AppRef, app); // before device_init starts Serial, so this one failure isn't logged
 
-  AppRef app = (AppRef)calloc(1, sizeof(struct App));
-  if (!app) {
-    LOG_ERROR("Failed to allocate App");
-    device_deinit(device);
-    return NULL;
-  }
-  app->device = device;
+  app->device = device_init();
+  GUARD_INIT(app->device, app_deinit, app);
 
   app->game = game_init(GameOptions{.device = app->device});
-  if (!app->game) {
-    device_deinit(app->device);
-    free(app);
-    return NULL;
-  }
+  GUARD_INIT(app->game, app_deinit, app);
 
   app->runloop = runloop_init(RunloopOptions{
       .device = app->device,
@@ -56,12 +44,7 @@ AppRef app_init(void) {
           },
       .context = app,
   });
-  if (!app->runloop) {
-    game_deinit(app->game);
-    device_deinit(app->device);
-    free(app);
-    return NULL;
-  }
+  GUARD_INIT(app->runloop, app_deinit, app);
 
   // One full refresh to clear the panel; later drawing uses fast partial refreshes. Not on a periodic wake-up: the
   // runloop goes back to sleep at once, and the screen keeps what it showed.

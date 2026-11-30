@@ -49,10 +49,7 @@ CatDemoRef cat_demo_init(CatDemoOptions options) {
       .did_finish_loop = prv_did_finish_loop,
       .context = cat_demo,
   });
-  if (!cat_demo->cat_animation) {
-    free(cat_demo);
-    return NULL;
-  }
+  GUARD_INIT(cat_demo->cat_animation, cat_demo_deinit, cat_demo);
 
   return cat_demo;
 }
