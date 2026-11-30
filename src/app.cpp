@@ -1,5 +1,4 @@
 #include "app.h"
-#include "cat.h"
 #include "demo.h"
 #include "device.h"
 #include "game.h"

@@ -4,7 +4,7 @@
 
 #define DEMO_FRAME_MS 400 // per frame; the CoreInk panel refreshes at most every ~320 ms
 #define DEMO_LOOPS 2      // times each animation plays before the next one starts
-#define DEMO_SIZE (GB_CAT_FRAME_WIDTH * 2) // frames are drawn at 2x
+#define DEMO_SIZE (CAT_FRAME_WIDTH * 2) // frames are drawn at 2x
 #define DEMO_STRIDE (DEMO_SIZE / 8)
 #define DEMO_TOP 12       // the frame's top edge on the display
 #define DEMO_NAME_TOP 150 // animation name, text size 2 (16 px tall)
@@ -19,7 +19,7 @@ static const uint8_t s_doubled[16] = {0x00, 0x03, 0x0C, 0x0F, 0x30, 0x33, 0x3C, 
 
 struct Demo {
   DeviceRef device;
-  uint8_t animation;                       // GbCatAnimation on screen
+  uint8_t animation;                       // CatAnimation on screen
   uint8_t frame;                           // its frame on screen
   uint8_t loops;                           // times it has played through
   bool paused;                             // automatic advance off
@@ -30,10 +30,10 @@ struct Demo {
 
 // Scales a frame up 2x into pixels (every pixel becomes 2 x 2). Rows MSB-first, 1 = black.
 static void prv_scale(const uint8_t *frame, uint8_t *pixels) {
-  for (int y = 0; y < GB_CAT_FRAME_HEIGHT; y++) {
-    const uint8_t *in = frame + y * GB_CAT_FRAME_STRIDE;
+  for (int y = 0; y < CAT_FRAME_HEIGHT; y++) {
+    const uint8_t *in = frame + y * CAT_FRAME_STRIDE;
     uint8_t *out = pixels + 2 * y * DEMO_STRIDE;
-    for (int x = 0; x < GB_CAT_FRAME_STRIDE; x++) {
+    for (int x = 0; x < CAT_FRAME_STRIDE; x++) {
       out[2 * x] = s_doubled[in[x] >> 4];
       out[2 * x + 1] = s_doubled[in[x] & 0x0F];
     }
@@ -45,7 +45,7 @@ static void prv_scale(const uint8_t *frame, uint8_t *pixels) {
 static void prv_draw(DemoRef demo, bool label) {
   M5GFX *display = device_get_display(demo->device);
   int32_t center = display->width() / 2;
-  prv_scale(gb_cat_frames[demo->animation][demo->frame], demo->pixels);
+  prv_scale(cat_frames[demo->animation][demo->frame], demo->pixels);
 
   display->startWrite();
   display->drawBitmap(center - DEMO_SIZE / 2, DEMO_TOP, demo->pixels, DEMO_SIZE, DEMO_SIZE, TFT_BLACK, TFT_WHITE);
@@ -54,9 +54,9 @@ static void prv_draw(DemoRef demo, bool label) {
     display->setTextColor(TFT_BLACK, TFT_WHITE);
     display->setTextDatum(textdatum_t::top_center);
     display->setTextSize(2);
-    display->drawString(gb_cat_animation_names[demo->animation], center, DEMO_NAME_TOP);
+    display->drawString(cat_animation_names[demo->animation], center, DEMO_NAME_TOP);
     char info[24];
-    snprintf(info, sizeof(info), "%d/%d%s", demo->animation + 1, (int)GB_CAT_ANIMATION_COUNT,
+    snprintf(info, sizeof(info), "%d/%d%s", demo->animation + 1, (int)CAT_ANIMATION_COUNT,
              demo->paused ? "  paused" : "");
     display->setTextSize(1);
     display->drawString(info, center, DEMO_INFO_TOP);
@@ -71,16 +71,16 @@ static void prv_show(DemoRef demo, uint8_t animation) {
   demo->frame = 0;
   demo->loops = 0;
   s_animation = animation;
-  LOG_INFO("Demo: %s (%d/%d)", gb_cat_animation_names[animation], animation + 1, (int)GB_CAT_ANIMATION_COUNT);
+  LOG_INFO("Demo: %s (%d/%d)", cat_animation_names[animation], animation + 1, (int)CAT_ANIMATION_COUNT);
   prv_draw(demo, true);
 }
 
 static uint8_t prv_next(uint8_t animation) {
-  return (uint8_t)((animation + 1) % GB_CAT_ANIMATION_COUNT);
+  return (uint8_t)((animation + 1) % CAT_ANIMATION_COUNT);
 }
 
 static uint8_t prv_previous(uint8_t animation) {
-  return (uint8_t)((animation + GB_CAT_ANIMATION_COUNT - 1) % GB_CAT_ANIMATION_COUNT);
+  return (uint8_t)((animation + CAT_ANIMATION_COUNT - 1) % CAT_ANIMATION_COUNT);
 }
 
 DemoRef demo_init(DemoOptions options) {
@@ -103,7 +103,7 @@ void demo_update(DemoRef demo) {
   }
   if (!demo->started) {
     demo->started = true;
-    prv_show(demo, s_animation < GB_CAT_ANIMATION_COUNT ? s_animation : 0);
+    prv_show(demo, s_animation < CAT_ANIMATION_COUNT ? s_animation : 0);
     return;
   }
 
@@ -127,7 +127,7 @@ void demo_update(DemoRef demo) {
   if (millis() - demo->drawn_ms < DEMO_FRAME_MS) {
     return;
   }
-  demo->frame = (demo->frame + 1) % GB_CAT_FRAME_COUNT;
+  demo->frame = (demo->frame + 1) % CAT_FRAME_COUNT;
   if (demo->frame == 0 && !demo->paused && ++demo->loops >= DEMO_LOOPS) {
     prv_show(demo, prv_next(demo->animation));
     return;
