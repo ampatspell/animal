@@ -1,5 +1,5 @@
 #include "cat_animation.h"
-#include "util.h"
+#include "../../base/util.h"
 #include <Arduino.h>
 
 #define DEFAULT_FRAME_MS 400

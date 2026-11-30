@@ -1,7 +1,7 @@
 #pragma once
 
 #include "cat_frames.h"
-#include "device.h"
+#include "../../base/device.h"
 #include <stdint.h>
 
 typedef struct Cat *CatRef; // opaque: struct is only defined in cat.cpp

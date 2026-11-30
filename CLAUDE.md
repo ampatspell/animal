@@ -16,14 +16,14 @@ Arduino sketch for the **M5Stack CoreInk** (ESP32-PICO-D4, 1.54" 200x200 e-ink).
 
 ### Clock
 
-`src/clock.cpp` keeps wall time on the battery-backed RTC (`M5.Rtc`, runs through sleep and power-off). Uploading sets it: `tools/stamp_time.sh` writes the local time (+`UPLOAD_LAG`, default 25 s for build + flash) to `src/build_time.h` (git-ignored), and on the first boot after that upload the firmware sets the RTC and remembers the stamp in NVS so later boots keep the running time. The VS Code extension runs the script via `prebuild` in `.vscode/arduino.yaml` on uploads only; when uploading with `arduino-cli`, run `./tools/stamp_time.sh` before compiling. Without `build_time.h` the RTC is never set. Serial logs (`LOG_*`) are at 115200 baud.
+`src/base/clock.cpp` keeps wall time on the battery-backed RTC (`M5.Rtc`, runs through sleep and power-off). Uploading sets it: `tools/stamp_time.sh` writes the local time (+`UPLOAD_LAG`, default 25 s for build + flash) to `src/base/build_time.h` (git-ignored), and on the first boot after that upload the firmware sets the RTC and remembers the stamp in NVS so later boots keep the running time. The VS Code extension runs the script via `prebuild` in `.vscode/arduino.yaml` on uploads only; when uploading with `arduino-cli`, run `./tools/stamp_time.sh` before compiling. Without `build_time.h` the RTC is never set. Serial logs (`LOG_*`) are at 115200 baud.
 
 ## Art
 
-The cat is a 64 x 64 chibi tabby in Game Boy pixel-art style, drawn entirely by [tools/cat.py](tools/cat.py) from vector parts (no reference sheet), 1-bit with outlines and Bayer dither. The script writes `tools/reference/cat-sheet.png` (one row per state, `FRAMES` = 5 frames each) and `src/cat_frames.{h,cpp}` (`CatAnimation` enum, names, `cat_frames`, 512 bytes a frame) — generated and committed; don't edit by hand. On the device, [src/cat.cpp](src/cat.cpp) draws them: `cat_render_frame(cat, animation, frame)` at the position and scale (1-3x) given to `cat_init`; [src/cat_animation.cpp](src/cat_animation.cpp) plays them on a cat (set/get the animation, start from the current frame, stop on it, rewind; `cat_animation_update`, called from the loop, does all the drawing). The game owns the cat (2x, centred) and, for now, [src/cat_demo.cpp](src/cat_demo.cpp), which plays every animation with it (dial up/down: previous/next, press: pause).
+The cat is a 64 x 64 chibi tabby in Game Boy pixel-art style, drawn entirely by [tools/cat.py](tools/cat.py) from vector parts (no reference sheet), 1-bit with outlines and Bayer dither. The script writes `tools/reference/cat-sheet.png` (one row per state, `FRAMES` = 5 frames each) and `src/game/cat/cat_frames.{h,cpp}` (`CatAnimation` enum, names, `cat_frames`, 512 bytes a frame) — generated and committed; don't edit by hand. On the device, [src/game/cat/cat.cpp](src/game/cat/cat.cpp) draws them: `cat_render_frame(cat, animation, frame)` at the position and scale (1-3x) given to `cat_init`; [src/game/cat/cat_animation.cpp](src/game/cat/cat_animation.cpp) plays them on a cat (set/get the animation, start from the current frame, stop on it, rewind; `cat_animation_update`, called from the loop, does all the drawing). The game owns the cat (2x, centred) and, for now, [src/game/cat/cat_demo.cpp](src/game/cat/cat_demo.cpp), which plays every animation with it (dial up/down: previous/next, press: pause).
 
 ```bash
-uv run tools/cat.py                                   # regenerate the sheet and src/cat_frames.{h,cpp}
+uv run tools/cat.py                                   # regenerate the sheet and src/game/cat/cat_frames.{h,cpp}
 uv run tools/cat.py --gif /path/to/anim.gif           # + every state animating side by side
 uv run tools/cat.py --preview /path/to/preview.png    # + labelled 3x contact sheet
 ```
@@ -37,13 +37,16 @@ How a frame is built: each state in `STATES` is a function of the frame number t
 Same conventions as the user's Pebble C projects (`pebble` skill, `c-modules.md`), adapted to Arduino. Write C-style code in C++ files (M5Unified is C++, so modules are `.cpp`).
 
 ```
-animal.ino        #include "src/app.h"; setup() → app_init(), loop() → app_loop(app); nothing else
-src/app.cpp/.h    owns every module, connects their handlers
-src/<name>.cpp/.h one feature each (display, button, sleep, …)
-src/util.h        logging, guards, MIN/MAX/CLAMP
+animal.ino                 #include "src/base/app.h"; setup() → app_init(), loop() → app_loop(app); nothing else
+src/base/app.cpp/.h        owns every module, connects their handlers
+src/base/                  the foundation: app, device, clock, runloop
+src/base/util.h            logging, guards, MIN/MAX/CLAMP
+src/game/                  the game
+src/game/cat/              the cat: frames, drawing, animation, the demo
+src/<folder>/<name>.cpp/.h one feature each (display, button, sleep, …)
 ```
 
-All code lives in `src/` (Arduino compiles `src/` recursively; other subfolders are ignored). Include siblings inside `src/` as `"name.h"`.
+All code lives in `src/` (Arduino compiles `src/` recursively; other subfolders are ignored). Include siblings as `"name.h"`, and across folders by relative path (`"../base/device.h"`, `"../base/util.h"`).
 
 ### Header
 

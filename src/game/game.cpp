@@ -1,7 +1,7 @@
 #include "game.h"
-#include "cat.h"
-#include "cat_demo.h"
-#include "util.h"
+#include "cat/cat.h"
+#include "cat/cat_demo.h"
+#include "../base/util.h"
 
 #define GAME_CAT_SCALE 2 // the cat is drawn at 2x: 128 x 128 px
 

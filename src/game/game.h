@@ -1,7 +1,7 @@
 #pragma once
 
-#include "device.h"
-#include "runloop.h"
+#include "../base/device.h"
+#include "../base/runloop.h"
 
 typedef struct Game *GameRef; // opaque: struct is only defined in game.cpp
 

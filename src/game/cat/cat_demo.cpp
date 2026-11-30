@@ -1,6 +1,6 @@
 #include "cat_demo.h"
 #include "cat_animation.h"
-#include "util.h"
+#include "../../base/util.h"
 #include <Arduino.h>
 
 #define DEMO_FRAME_MS 400 // per frame; the CoreInk panel refreshes at most every ~320 ms

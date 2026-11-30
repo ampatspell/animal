@@ -1,6 +1,6 @@
 #include "app.h"
 #include "device.h"
-#include "game.h"
+#include "../game/game.h"
 #include "runloop.h"
 #include "util.h"
 
