@@ -1,5 +1,6 @@
 #include "app.h"
 #include "cat.h"
+#include "clock.h"
 #include "power.h"
 #include "util.h"
 #include <M5Unified.h>
@@ -9,12 +10,26 @@
 #define LABEL_H 24
 #define SLEEP_PIN GPIO_NUM_38   // dial press (M5.BtnB) toggles sleep
 #define SLEEP_FRAME 1           // shown while asleep: the 2nd frame of the sleeping animation
+#define SERIAL_BAUD 115200      // LOG_* output; M5Unified leaves Serial off unless asked
+#define TIME_LOG_MS 30000       // how often the current time is logged
 
 struct App {
+  ClockRef clock;
   CatRef cat;
+  uint32_t time_logged_ms; // millis() of the last time log line
 };
 
 static AppRef s_app;
+
+static void prv_log_time(AppRef app) {
+  ClockTime now;
+  if (clock_get_time(app->clock, &now)) {
+    LOG_INFO("Time %04d-%02d-%02d %02d:%02d:%02d", now.year, now.month, now.day, now.hour, now.minute, now.second);
+  } else {
+    LOG_INFO("Time unknown");
+  }
+  app->time_logged_ms = millis();
+}
 
 static void prv_draw_label(AppRef app) {
   CatAnimation animation = cat_get_animation(app->cat);
@@ -31,6 +46,7 @@ static void prv_draw_label(AppRef app) {
 static void prv_step_animation(AppRef app, int step) {
   int next = ((int)cat_get_animation(app->cat) + step + CAT_ANIMATION_COUNT) % CAT_ANIMATION_COUNT;
   cat_set_animation(app->cat, (CatAnimation)next);
+  LOG_INFO("Animation: %s", cat_animation_names[next]);
   prv_draw_label(app);
 }
 
@@ -59,9 +75,13 @@ static void prv_sleep(AppRef app) {
   prv_full_refresh(app, true);
   M5.Display.waitDisplay();
   prv_wait_for_release();
+  LOG_INFO("Sleeping until the dial is pressed");
+  Serial.flush(); // the UART stops in light sleep: send the line first
   power_light_sleep_until_low(SLEEP_PIN);
   M5.update();
   prv_wait_for_release(); // the press that woke us shouldn't count again
+  LOG_INFO("Awake");
+  prv_log_time(app);
 
   prv_full_refresh(app, false);
   M5.Display.setEpdMode(epd_mode_t::epd_fastest);
@@ -76,11 +96,16 @@ AppRef app_init(void) {
   }
 
   auto cfg = M5.config();
+  cfg.serial_baudrate = SERIAL_BAUD;
   M5.begin(cfg);
+  LOG_INFO("animal starting");
 
   AppRef app = (AppRef)malloc(sizeof(struct App));
   GUARD_NOT_NULL(app, "Failed to allocate App");
   memset(app, 0, sizeof(struct App));
+
+  app->clock = clock_init(); // NULL if the RTC is missing: the app runs without wall time
+  prv_log_time(app);
 
   // One full refresh to clear the panel, then fast partial refreshes for the animation.
   M5.Display.setEpdMode(epd_mode_t::epd_quality);
@@ -97,6 +122,7 @@ AppRef app_init(void) {
       .animation = CAT_ANIMATION_HAPPY,
   });
   if (!app->cat) {
+    clock_deinit(app->clock);
     free(app);
     return NULL;
   }
@@ -120,6 +146,9 @@ void app_loop(AppRef app) {
   if (M5.BtnB.wasPressed()) {
     prv_sleep(app);
   }
+  if (millis() - app->time_logged_ms >= TIME_LOG_MS) {
+    prv_log_time(app);
+  }
   cat_update(app->cat);
   M5.delay(10);
 }
@@ -129,6 +158,7 @@ void app_deinit(AppRef app) {
     return;
   }
   cat_deinit(app->cat);
+  clock_deinit(app->clock);
   if (s_app == app) {
     s_app = NULL;
   }

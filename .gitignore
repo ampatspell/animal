@@ -3,3 +3,4 @@
 /.vscode/c_cpp_properties.json
 /.vscode/.arduino-includes
 /tools/__pycache__
+/src/build_time.h

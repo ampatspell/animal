@@ -12,6 +12,10 @@ Arduino sketch for the **M5Stack CoreInk** (ESP32-PICO-D4, 1.54" 200x200 e-ink).
   --build-path build .
 ```
 
+### Clock
+
+`src/clock.cpp` keeps wall time on the battery-backed RTC (`M5.Rtc`, runs through sleep and power-off). Uploading sets it: `tools/stamp_time.sh` writes the local time (+`UPLOAD_LAG`, default 25 s for build + flash) to `src/build_time.h` (git-ignored), and on the first boot after that upload the firmware sets the RTC and remembers the stamp in NVS so later boots keep the running time. The VS Code extension runs the script via `prebuild` in `.vscode/arduino.yaml` on uploads only; when uploading with `arduino-cli`, run `./tools/stamp_time.sh` before compiling. Without `build_time.h` the RTC is never set. Serial logs (`LOG_*`) are at 115200 baud.
+
 ## Art
 
 The cat's poses come from the sprite sheet `tools/reference/cat-sheet.png` (12 x 8 cells of 32 x 32: walk cycles front/side/back, sitting front/side/back, lying, curled up). [tools/cat_frames.py](tools/cat_frames.py) renders every frame at display resolution and writes `src/cat_frames.h` (enum, sizes, `extern` declarations) and `src/cat_frames.cpp` (the data) — generated and committed; don't edit by hand. Frames are 160 x 160, 1-bit, 3200 bytes each (~166 KB for 13 x 4); `cat.cpp` draws them 1:1 with `drawBitmap`.
