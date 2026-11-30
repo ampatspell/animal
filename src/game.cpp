@@ -1,14 +1,14 @@
 #include "game.h"
 #include "cat.h"
-#include "demo.h"
+#include "cat_demo.h"
 #include "util.h"
 
 #define GAME_CAT_SCALE 2 // the cat is drawn at 2x: 128 x 128 px
 
 struct Game {
   DeviceRef device;
-  CatRef cat;   // the pet; owned by the game
-  DemoRef demo; // plays every animation with the cat; owned by the game
+  CatRef cat;          // the pet; owned by the game
+  CatDemoRef cat_demo; // plays every animation with the cat; owned by the game
 };
 
 GameRef game_init(GameOptions options) {
@@ -27,8 +27,8 @@ GameRef game_init(GameOptions options) {
     free(game);
     return NULL;
   }
-  game->demo = demo_init(DemoOptions{.device = options.device, .cat = game->cat});
-  if (!game->demo) {
+  game->cat_demo = cat_demo_init(CatDemoOptions{.device = options.device, .cat = game->cat});
+  if (!game->cat_demo) {
     cat_deinit(game->cat);
     free(game);
     return NULL;
@@ -54,7 +54,7 @@ void game_update(GameRef game) {
   if (!game) {
     return;
   }
-  demo_update(game->demo);
+  cat_demo_update(game->cat_demo);
 }
 
 void game_will_go_to_sleep(GameRef game, RunloopSleep reason) {
@@ -72,7 +72,7 @@ void game_deinit(GameRef game) {
   if (!game) {
     return;
   }
-  demo_deinit(game->demo);
+  cat_demo_deinit(game->cat_demo);
   cat_deinit(game->cat);
   free(game);
 }

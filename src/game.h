@@ -10,7 +10,7 @@ typedef struct {
 } GameOptions;
 
 // The pet game. Contents not decided yet. Owns the cat (cat.h): drawn at 2x (128 x 128 px), centred on the display;
-// and for now the demo (demo.h), which plays every animation with that cat, driven by game_update. game_init draws
+// and for now the demo (cat_demo.h), which plays every animation with that cat, driven by game_update. game_init draws
 // nothing. Returns NULL if device is NULL or allocation fails.
 GameRef game_init(GameOptions options);
 
