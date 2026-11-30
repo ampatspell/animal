@@ -1,0 +1,54 @@
+#pragma once
+
+#include "cat.h"
+#include <stdint.h>
+
+// The struct is CatAnimator because "CatAnimation" is already the animations' enum (cat_frames.h).
+typedef struct CatAnimator *CatAnimationRef; // opaque: struct is only defined in cat_animation.cpp
+
+// `animation` is the one that just played through.
+typedef void (*CatAnimationHandler)(CatAnimation animation, void *context);
+
+typedef struct {
+  CatRef cat;             // draws the frames; must not be NULL and must outlive the animation
+  CatAnimation animation; // the animation to start with (CAT_ANIMATION_IDLE if left 0)
+  uint16_t frame_ms; // how long each frame stays on screen, ms; 0 = 400. The e-ink can't refresh faster than ~320 ms
+  // Called from cat_animation_update when the last frame has had its time, before the first frame comes round again.
+  // It may switch the animation, stop or rewind; that update then draws the new frame (nothing after a stop) instead of
+  // the first one again. Don't deinit from it. May be NULL.
+  CatAnimationHandler did_finish_loop;
+  void *context; // handed back to did_finish_loop
+} CatAnimationOptions;
+
+// Plays the cat's animations, one frame at a time and looping. Only cat_animation_update draws (each frame with
+// cat_render_frame, one partial refresh; call it inside your own startWrite/endWrite to draw more in the same refresh);
+// the other functions change what it draws next. Starts stopped on the first frame of options.animation. Returns NULL
+// if cat is NULL, the animation is out of range or allocation fails.
+CatAnimationRef cat_animation_init(CatAnimationOptions options);
+
+// Call often while awake (e.g. from game_update). If started: draws the current frame if it isn't on screen yet (after
+// start, set_animation or rewind), otherwise the next frame once the current one has had its frame_ms. Draws nothing
+// while stopped. No-op for NULL.
+void cat_animation_update(CatAnimationRef cat_animation);
+
+// The animation being played (or that start will play). CAT_ANIMATION_COUNT for NULL.
+CatAnimation cat_animation_get_animation(CatAnimationRef cat_animation);
+
+// Switches to another animation, at its first frame (the next update draws it if started). No-op if unchanged, out of
+// range or NULL.
+void cat_animation_set_animation(CatAnimationRef cat_animation, CatAnimation animation);
+
+// Plays from the current frame: the next update draws it and gives it a whole frame_ms before the next. No-op if
+// already started, and for NULL.
+void cat_animation_start(CatAnimationRef cat_animation);
+
+// Stops on the current frame; start carries on from it. No-op for NULL.
+void cat_animation_stop(CatAnimationRef cat_animation);
+
+// Back to the first frame (the next update draws it if started). No-op for NULL.
+void cat_animation_rewind(CatAnimationRef cat_animation);
+
+// Started and not stopped since; false for NULL.
+bool cat_animation_is_playing(CatAnimationRef cat_animation);
+
+void cat_animation_deinit(CatAnimationRef cat_animation);
