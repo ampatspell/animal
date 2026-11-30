@@ -1,8 +1,11 @@
 #include "game.h"
 #include "util.h"
 
+#define GAME_LOG_MS 1000 // how often game_update logs that it runs
+
 struct Game {
   DeviceRef device;
+  uint32_t logged_ms; // millis() of the last "update" line
 };
 
 GameRef game_init(GameOptions options) {
@@ -36,8 +39,11 @@ void game_update(GameRef game) {
   if (!game) {
     return;
   }
-  LOG_INFO("• update");
-  device_delay(game->device, 1000);
+  uint32_t now = millis();
+  if (now - game->logged_ms >= GAME_LOG_MS) { // log once a second without blocking the loop
+    game->logged_ms = now;
+    LOG_INFO("• update");
+  }
 }
 
 void game_will_go_to_sleep(GameRef game, RunloopSleep reason) {
