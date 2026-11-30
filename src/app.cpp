@@ -1,36 +1,29 @@
 #include "app.h"
 #include "cat.h"
 #include "device.h"
+#include "game.h"
 #include "runloop.h"
 #include "util.h"
 
 struct App {
   DeviceRef device;
+  GameRef game;
   RunloopRef runloop;
 };
 
 static void prv_did_woke_up(DeviceWake wake, void *context) {
-  if (wake == DEVICE_WAKE_NONE) {
-    LOG_INFO("• start");
-  } else if (wake == DEVICE_WAKE_BUTTON) {
-    LOG_INFO("• woke up for interaction");
-  } else if (wake == DEVICE_WAKE_TIMER) {
-    LOG_INFO("• woke up for periodic tasks");
-  }
-}
-
-static void prv_will_go_to_sleep(RunloopSleep reason, void *context) {
-  if (reason == RUNLOOP_SLEEP_IDLE) {
-    LOG_INFO("• will go to sleep because device is idle");
-  } else if (reason == RUNLOOP_SLEEP_PERIODIC) {
-    LOG_INFO("• will go back to sleep after periodic task");
-  }
+  AppRef app = (AppRef)context;
+  game_did_woke_up(app->game, wake);
 }
 
 static void prv_update(void *context) {
-  LOG_INFO("• update");
   AppRef app = (AppRef)context;
-  device_delay(app->device, 1000);
+  game_update(app->game);
+}
+
+static void prv_will_go_to_sleep(RunloopSleep reason, void *context) {
+  AppRef app = (AppRef)context;
+  game_will_go_to_sleep(app->game, reason);
 }
 
 AppRef app_init(void) {
@@ -48,6 +41,13 @@ AppRef app_init(void) {
   memset(app, 0, sizeof(struct App));
   app->device = device;
 
+  app->game = game_init(GameOptions{.device = app->device});
+  if (!app->game) {
+    device_deinit(app->device);
+    free(app);
+    return NULL;
+  }
+
   app->runloop = runloop_init(RunloopOptions{
       .device = app->device,
       .handlers =
@@ -59,6 +59,7 @@ AppRef app_init(void) {
       .context = app,
   });
   if (!app->runloop) {
+    game_deinit(app->game);
     device_deinit(app->device);
     free(app);
     return NULL;
@@ -86,6 +87,7 @@ void app_deinit(AppRef app) {
     return;
   }
   runloop_deinit(app->runloop);
+  game_deinit(app->game);
   device_deinit(app->device);
   free(app);
 }
