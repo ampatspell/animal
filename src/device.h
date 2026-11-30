@@ -26,6 +26,13 @@ ClockRef device_get_clock(DeviceRef device);
 // has no fuel gauge, so it's rough and reads high while charging over USB). -1 if it can't be read and for NULL.
 int8_t device_get_battery_level(DeviceRef device);
 
+// Best guess whether the battery is charging. The CoreInk can't report it (no charger status the ESP32 can read), so
+// it's estimated from battery voltage samples taken once a minute by device_update: charging if the latest sample is
+// at or above ~4.18 V (only reached on USB power) or the voltage rose over the last ~5 minutes. It can stay true for a
+// few minutes after unplugging, and after a wake from deep sleep the "rising" part needs a few new samples. false
+// for NULL.
+bool device_is_charging(DeviceRef device);
+
 // The board's e-ink display (M5.Display, 200 x 200, 1-bit), for drawing. NULL for NULL.
 M5GFX *device_get_display(DeviceRef device);
 
@@ -37,7 +44,8 @@ typedef void (*DeviceDrawHandler)(void *context);
 // fast mode, so later drawing does quick partial refreshes. No-op for NULL.
 void device_full_refresh(DeviceRef device, DeviceDrawHandler draw, void *context);
 
-// Call once per loop: reads the buttons (M5.update). No-op for NULL.
+// Call once per loop: reads the buttons (M5.update) and, once a minute, samples the battery voltage for
+// device_is_charging. No-op for NULL.
 void device_update(DeviceRef device);
 
 // Waits `ms` milliseconds (M5.delay: yields to other tasks, keeps the watchdog fed). No-op for NULL.

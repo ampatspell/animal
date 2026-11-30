@@ -7,12 +7,63 @@
 #define WAKE_PIN GPIO_NUM_38       // dial press (M5.BtnB), active low
 #define POWER_HOLD_PIN GPIO_NUM_12 // keeps the CoreInk powered on battery; latched high through deep sleep
 
+// Charging estimate (see device_is_charging); tune on the board with the BATTERY_LOG lines.
+#define BATTERY_SAMPLE_MS 60000 // one voltage sample a minute
+#define BATTERY_SAMPLES 5       // history kept: ~5 minutes
+#define BATTERY_READS 8         // ADC reads averaged per sample
+#define BATTERY_ON_USB_MV 4180  // at or above: on USB power, charging or topping off
+#define BATTERY_RISE_MV 15      // a rise this big across the history means charging
+#define BATTERY_LOG 1           // log every sample
+
 struct Device {
   bool woke;
-  ClockRef clock; // NULL if the RTC is missing
+  ClockRef clock;                      // NULL if the RTC is missing
+  int16_t battery_mv[BATTERY_SAMPLES]; // ring of voltage samples, mV
+  uint8_t battery_count;               // samples taken, up to BATTERY_SAMPLES
+  uint8_t battery_next;                // ring slot for the next sample
+  uint32_t battery_sampled_ms;         // millis() of the last sample
 };
 
 static DeviceRef s_device;
+
+// Averaged battery voltage in mV; <= 0 if it can't be read.
+static int16_t prv_read_battery_mv(void) {
+  int32_t sum = 0;
+  for (int i = 0; i < BATTERY_READS; i++) {
+    int16_t mv = M5.Power.getBatteryVoltage();
+    if (mv <= 0) {
+      return mv;
+    }
+    sum += mv;
+  }
+  return (int16_t)(sum / BATTERY_READS);
+}
+
+static int16_t prv_battery_newest(DeviceRef device) {
+  return device->battery_mv[(device->battery_next + BATTERY_SAMPLES - 1) % BATTERY_SAMPLES];
+}
+
+static int16_t prv_battery_oldest(DeviceRef device) {
+  return device->battery_mv[device->battery_count < BATTERY_SAMPLES ? 0 : device->battery_next];
+}
+
+static void prv_sample_battery(DeviceRef device) {
+  device->battery_sampled_ms = millis();
+  int16_t mv = prv_read_battery_mv();
+  if (mv <= 0) {
+    LOG_ERROR("Battery voltage can't be read");
+    return;
+  }
+  device->battery_mv[device->battery_next] = mv;
+  device->battery_next = (device->battery_next + 1) % BATTERY_SAMPLES;
+  if (device->battery_count < BATTERY_SAMPLES) {
+    device->battery_count++;
+  }
+#if BATTERY_LOG
+  LOG_INFO("Battery %d mV (%+d over %d samples), %d%%, charging: %s", mv, mv - prv_battery_oldest(device),
+           device->battery_count, device_get_battery_level(device), device_is_charging(device) ? "yes" : "no");
+#endif
+}
 
 static void prv_wait_for_dial_release(void) {
   while (M5.BtnB.isPressed()) {
@@ -44,6 +95,7 @@ DeviceRef device_init(void) {
 
   device->clock = clock_init();
   clock_log(device->clock);
+  prv_sample_battery(device);
 
   s_device = device;
   return device;
@@ -74,6 +126,17 @@ int8_t device_get_battery_level(DeviceRef device) {
   return (int8_t)CLAMP(level, 0, 100);
 }
 
+bool device_is_charging(DeviceRef device) {
+  if (!device || device->battery_count == 0) {
+    return false;
+  }
+  int16_t newest = prv_battery_newest(device);
+  if (newest >= BATTERY_ON_USB_MV) {
+    return true;
+  }
+  return device->battery_count >= 2 && newest - prv_battery_oldest(device) >= BATTERY_RISE_MV;
+}
+
 M5GFX *device_get_display(DeviceRef device) {
   if (!device) {
     return NULL;
@@ -101,6 +164,9 @@ void device_update(DeviceRef device) {
     return;
   }
   M5.update();
+  if (millis() - device->battery_sampled_ms >= BATTERY_SAMPLE_MS) {
+    prv_sample_battery(device);
+  }
 }
 
 void device_delay(DeviceRef device, uint32_t ms) {
