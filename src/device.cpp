@@ -13,8 +13,8 @@
 #define BATTERY_READS 8         // ADC reads averaged per sample
 #define BATTERY_ON_USB_MV 4180  // at or above: on USB power, charging or topping off
 #define BATTERY_RISE_MV 15      // a rise this big across the history means charging
-#define BATTERY_LOG 1           // log every sample
 
+#define BATTERY_LOG 1           // log every sample
 #define BUTTON_LOG 1 // log every button press and release
 
 struct Device {
