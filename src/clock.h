@@ -20,8 +20,7 @@ typedef struct {
 // On the first boot after an upload it sets the RTC to the upload time (src/build_time.h, written by
 // tools/stamp_time.sh) and remembers that upload in flash (NVS), so later reboots keep the running time. Without
 // build_time.h it never sets the RTC.
-// Call after M5.begin(). Only one clock can exist; returns NULL if one already does, the RTC is missing or
-// allocation fails.
+// Call after M5.begin(). Returns NULL if the RTC is missing or allocation fails.
 ClockRef clock_init(void);
 
 // Current time. Returns false (out untouched) if the time isn't known: the RTC was never set, or its backup power

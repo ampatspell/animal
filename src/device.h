@@ -10,11 +10,10 @@ typedef struct Device *DeviceRef; // opaque: struct is only defined in device.cp
 // The M5Stack CoreInk itself: starts M5Unified with this project's configuration (Serial at 115200 for LOG_*),
 // owns the board pins (dial press GPIO38 wakes it, power hold GPIO12 keeps it on when on battery), deep sleep and
 // the wall clock (battery-backed RTC, see clock.h).
-// Create it first; everything else uses M5.* after it. Only one can exist; returns NULL if one already does or
-// allocation fails.
+// Create it first; everything else uses M5.* after it. Create only one; returns NULL if allocation fails.
 DeviceRef device_init(void);
 
-// True if this boot is a wake-up from device_sleep (the sketch restarted). The dial press that woke it has already
+// True if this boot is a wake-up from device_deep_sleep (the sketch restarted). The dial press that woke it has already
 // been released by the time device_init returns, so it doesn't count as a new press. false for NULL.
 bool device_get_woke(DeviceRef device);
 
@@ -54,6 +53,6 @@ void device_delay(DeviceRef device, uint32_t ms);
 // Deep-sleeps until the dial is pressed; on success never returns (waking restarts the sketch, RAM is lost except
 // RTC_DATA_ATTR variables, the e-ink keeps its image). Waits for the dial to be released first and for the display
 // to finish refreshing. Returns false if sleep couldn't be armed (and for NULL).
-bool device_sleep(DeviceRef device);
+bool device_deep_sleep(DeviceRef device);
 
 void device_deinit(DeviceRef device);

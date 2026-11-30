@@ -114,7 +114,7 @@ void ticker_deinit(TickerRef ticker) {
 - Setters return early when the value is unchanged; state setters call their change handler only on a real change.
 - Call handlers only if non-NULL: `if (x->handler) x->handler(..., x->context);`
 - Static functions use `prv_`, file-level statics use `s_`.
-- Global hardware/services (display, buttons, RTC, `M5` itself) get one owning module; keep the active instance in a `static s_<name>` and refuse a second `_init`.
+- Global hardware/services (display, buttons, RTC, `M5` itself) get one owning module. Modules keep no `static s_<name>` instance and don't refuse a second `_init`: its owner (`App`, or the module it belongs to, like `Device` owns `Clock`) creates it once and holds the only ref; say "create only one" in the header when a second would clash.
 - Arduino has no event loop: modules that need time get a `<name>_update(ref)` called from `app_loop`, which drives their handlers.
 - `App` holds every ref and converts between modules in its handlers. Deinit in reverse order of init.
 

@@ -1,7 +1,7 @@
 #include "device.h"
-#include "power.h"
 #include "util.h"
 #include <M5Unified.h>
+#include <esp_sleep.h>
 
 #define SERIAL_BAUD 115200         // LOG_* output; M5Unified leaves Serial off unless asked
 #define WAKE_PIN GPIO_NUM_38       // dial press (M5.BtnB), active low
@@ -23,8 +23,6 @@ struct Device {
   uint8_t battery_next;                // ring slot for the next sample
   uint32_t battery_sampled_ms;         // millis() of the last sample
 };
-
-static DeviceRef s_device;
 
 // Averaged battery voltage in mV; <= 0 if it can't be read.
 static int16_t prv_read_battery_mv(void) {
@@ -72,12 +70,28 @@ static void prv_wait_for_dial_release(void) {
   }
 }
 
-DeviceRef device_init(void) {
-  if (s_device) {
-    LOG_ERROR("Device already active");
-    return NULL;
+// Deep-sleeps until the dial is pressed (WAKE_PIN low); never returns if it worked: waking restarts the sketch.
+// POWER_HOLD_PIN stays latched high while asleep so a board on battery doesn't switch itself off. Let the display
+// finish and the dial be released first, or it wakes immediately. Returns if the wake-up can't be armed.
+static void prv_deep_sleep(void) {
+  if (esp_sleep_enable_ext0_wakeup(WAKE_PIN, 0) != ESP_OK) {
+    LOG_ERROR("GPIO%d can't wake from deep sleep", (int)WAKE_PIN);
+    return;
   }
+  gpio_hold_en(POWER_HOLD_PIN);
+  gpio_deep_sleep_hold_en();
+  esp_deep_sleep_start();
+}
 
+// Call early on boot (after M5.begin()): releases the latch prv_deep_sleep put on POWER_HOLD_PIN so it can be
+// driven again. True if this boot is a wake-up from that sleep.
+static bool prv_woke_from_deep_sleep(void) {
+  gpio_hold_dis(POWER_HOLD_PIN);
+  gpio_deep_sleep_hold_dis();
+  return esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0;
+}
+
+DeviceRef device_init(void) {
   auto cfg = M5.config();
   cfg.serial_baudrate = SERIAL_BAUD;
   M5.begin(cfg);
@@ -86,7 +100,7 @@ DeviceRef device_init(void) {
   GUARD_NOT_NULL(device, "Failed to allocate Device");
   memset(device, 0, sizeof(struct Device));
 
-  device->woke = power_woke_from_deep_sleep(POWER_HOLD_PIN);
+  device->woke = prv_woke_from_deep_sleep();
   LOG_INFO("%s", device->woke ? "Waking from deep sleep" : "Starting");
   if (device->woke) {
     M5.update();
@@ -97,7 +111,6 @@ DeviceRef device_init(void) {
   clock_log(device->clock);
   prv_sample_battery(device);
 
-  s_device = device;
   return device;
 }
 
@@ -176,7 +189,7 @@ void device_delay(DeviceRef device, uint32_t ms) {
   M5.delay(ms);
 }
 
-bool device_sleep(DeviceRef device) {
+bool device_deep_sleep(DeviceRef device) {
   if (!device) {
     return false;
   }
@@ -184,7 +197,7 @@ bool device_sleep(DeviceRef device) {
   prv_wait_for_dial_release();
   LOG_INFO("Deep sleep until the dial is pressed");
   Serial.flush(); // send the line before the UART powers down
-  power_deep_sleep_until_low(WAKE_PIN, POWER_HOLD_PIN);
+  prv_deep_sleep();
   LOG_ERROR("Deep sleep failed"); // only reached if the wake-up couldn't be armed
   return false;
 }
@@ -194,8 +207,5 @@ void device_deinit(DeviceRef device) {
     return;
   }
   clock_deinit(device->clock);
-  if (s_device == device) {
-    s_device = NULL;
-  }
   free(device);
 }

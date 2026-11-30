@@ -14,8 +14,6 @@ struct Clock {
   bool valid; // the RTC holds a real time
 };
 
-static ClockRef s_clock;
-
 // Days from 2000-01-01 to year-month-day (proleptic Gregorian, valid 2000..2099 like the RTC).
 static uint32_t prv_days(uint16_t year, uint8_t month, uint8_t day) {
   static const uint16_t before_month[12] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
@@ -57,10 +55,6 @@ static bool prv_set_from_upload(void) {
 #endif
 
 ClockRef clock_init(void) {
-  if (s_clock) {
-    LOG_ERROR("Clock already active");
-    return NULL;
-  }
   if (!M5.Rtc.isEnabled()) {
     LOG_ERROR("Clock: no RTC");
     return NULL;
@@ -80,7 +74,6 @@ ClockRef clock_init(void) {
     LOG_ERROR("Clock: RTC lost power; time unknown until the next upload");
   }
 
-  s_clock = clock;
   return clock;
 }
 
@@ -122,9 +115,6 @@ void clock_log(ClockRef clock) {
 void clock_deinit(ClockRef clock) {
   if (!clock) {
     return;
-  }
-  if (s_clock == clock) {
-    s_clock = NULL;
   }
   free(clock);
 }
