@@ -1,19 +1,24 @@
 #include "app.h"
 #include "cat.h"
 #include "device.h"
+#include "runloop.h"
 #include "util.h"
 
 struct App {
   DeviceRef device;
-  CatRef cat;
+  RunloopRef runloop;
 };
 
-// Clears the screen and deep-sleeps until the dial is pressed again; normally never returns (waking restarts the
-// sketch).
-static void prv_deep_sleep(AppRef app) {
-  device_full_refresh(app->device, NULL, NULL);
-  device_deep_sleep(app->device);
-  // still awake: sleep couldn't be armed; the screen is already clear
+static void prv_did_woke_up(DeviceWake wake, void *context) {
+  // nothing to do yet
+}
+
+static void prv_will_go_to_sleep(RunloopSleep reason, void *context) {
+  // nothing to do yet
+}
+
+static void prv_update(void *context) {
+  // AppRef app = (AppRef)context;
 }
 
 AppRef app_init(void) {
@@ -31,15 +36,26 @@ AppRef app_init(void) {
   memset(app, 0, sizeof(struct App));
   app->device = device;
 
-  // One full refresh to clear the panel; later drawing uses fast partial refreshes.
-  device_full_refresh(app->device, NULL, NULL);
-
-  // Starts paused: it draws nothing until cat_set_paused(app->cat, false).
-  app->cat = cat_init(CatOptions{.device = app->device});
-  if (!app->cat) {
+  app->runloop = runloop_init(RunloopOptions{
+      .device = app->device,
+      .handlers =
+          RunloopHandlers{
+              .did_woke_up = prv_did_woke_up,
+              .update = prv_update,
+              .will_go_to_sleep = prv_will_go_to_sleep,
+          },
+      .context = app,
+  });
+  if (!app->runloop) {
     device_deinit(app->device);
     free(app);
     return NULL;
+  }
+
+  // One full refresh to clear the panel; later drawing uses fast partial refreshes. Not on a periodic wake-up: the
+  // runloop goes back to sleep at once, and the screen keeps what it showed.
+  if (device_get_wake(app->device) != DEVICE_WAKE_TIMER) {
+    device_full_refresh(app->device, NULL, NULL);
   }
 
   return app;
@@ -49,20 +65,15 @@ void app_loop(AppRef app) {
   if (!app) {
     return;
   }
-  DeviceRef device = app->device;
-  device_update(device);
-  if (device_get_buttons(device)->press->wasPressed()) {
-    prv_deep_sleep(app);
-  }
-  cat_update(app->cat);
-  device_delay(device, 10);
+  runloop_update(app->runloop);
+  device_delay(app->device, 10);
 }
 
 void app_deinit(AppRef app) {
   if (!app) {
     return;
   }
-  cat_deinit(app->cat);
+  runloop_deinit(app->runloop);
   device_deinit(app->device);
   free(app);
 }

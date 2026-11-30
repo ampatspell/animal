@@ -2,7 +2,6 @@
 
 #include "clock.h"
 #include <M5Unified.h>
-#include <stdbool.h>
 #include <stdint.h>
 
 typedef struct Device *DeviceRef; // opaque: struct is only defined in device.cpp
@@ -23,9 +22,16 @@ typedef struct {
 // Create it first; everything else uses M5.* after it. Create only one; returns NULL if allocation fails.
 DeviceRef device_init(void);
 
-// True if this boot is a wake-up from device_deep_sleep (the sketch restarted). The dial press that woke it has already
-// been released by the time device_init returns, so it doesn't count as a new press. false for NULL.
-bool device_get_woke(DeviceRef device);
+// Why the sketch is running.
+typedef enum {
+  DEVICE_WAKE_NONE,   // cold boot: power-on, reset or upload
+  DEVICE_WAKE_BUTTON, // woke from device_deep_sleep by the dial press
+  DEVICE_WAKE_TIMER,  // woke from device_deep_sleep by its timer
+} DeviceWake;
+
+// Why this boot happened (device_deep_sleep restarts the sketch on waking). After a dial wake-up the press has already
+// been released by the time device_init returns, so it doesn't count as a new press. DEVICE_WAKE_NONE for NULL.
+DeviceWake device_get_wake(DeviceRef device);
 
 // The wall clock, created by device_init and freed by device_deinit. NULL if the board's RTC is missing (the device
 // still works, without wall time) and for NULL.
@@ -63,9 +69,10 @@ void device_update(DeviceRef device);
 // Waits `ms` milliseconds (M5.delay: yields to other tasks, keeps the watchdog fed). No-op for NULL.
 void device_delay(DeviceRef device, uint32_t ms);
 
-// Deep-sleeps until the dial is pressed; on success never returns (waking restarts the sketch, RAM is lost except
-// RTC_DATA_ATTR variables, the e-ink keeps its image). Waits for the dial to be released first and for the display
-// to finish refreshing. Returns false if sleep couldn't be armed (and for NULL).
-bool device_deep_sleep(DeviceRef device);
+// Deep-sleeps until the dial is pressed or, if wake_after_s > 0, until that many seconds have passed (0: only the
+// dial). On success never returns (waking restarts the sketch, RAM is lost except RTC_DATA_ATTR variables, the e-ink
+// keeps its image; see device_get_wake). Waits for the dial to be released first and for the display to finish
+// refreshing. Returns false if sleep couldn't be armed (and for NULL).
+bool device_deep_sleep(DeviceRef device, uint32_t wake_after_s);
 
 void device_deinit(DeviceRef device);
