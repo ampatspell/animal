@@ -10,9 +10,10 @@ typedef struct CatAnimator *CatAnimationRef; // opaque: struct is only defined i
 typedef void (*CatAnimationHandler)(CatAnimation animation, void *context);
 
 typedef struct {
-  CatRef cat;             // draws the frames; must not be NULL and must outlive the animation
+  CatRef cat; // draws the frames; must not be NULL and must outlive the animation
+  int16_t x;  // top-left corner of the frames on the display, px
+  int16_t y;
   CatAnimation animation; // the animation to start with (CAT_ANIMATION_IDLE if left 0)
-  uint16_t frame_ms; // how long each frame stays on screen, ms; 0 = 400. The e-ink can't refresh faster than ~320 ms
   // Called from cat_animation_update when the last frame has had its time, before the first frame comes round again.
   // It may switch the animation, stop or rewind; that update then draws the new frame (nothing after a stop) instead of
   // the first one again. Don't deinit from it. May be NULL.
@@ -20,14 +21,17 @@ typedef struct {
   void *context; // handed back to did_finish_loop
 } CatAnimationOptions;
 
-// Plays the cat's animations, one frame at a time and looping. Only cat_animation_update draws (each frame with
-// cat_render_frame, one partial refresh; call it inside your own startWrite/endWrite to draw more in the same refresh);
-// the other functions change what it draws next. Starts stopped on the first frame of options.animation. Returns NULL
-// if cat is NULL, the animation is out of range or allocation fails.
+// Plays the cat's animations at options.x, y, one frame every 400 ms, looping. Only cat_animation_update draws (each
+// frame with cat_render_frame, one partial refresh; call it inside your own startWrite/endWrite to draw more in the
+// same refresh); the other functions change what it draws next. Starts stopped on the first frame of options.animation.
+// Returns NULL if cat is NULL, the animation is out of range or allocation fails.
 CatAnimationRef cat_animation_init(CatAnimationOptions options);
 
+// Like cat_animation_init, but plays the cat centred on its device's display; options.x and y are ignored.
+CatAnimationRef cat_animation_init_centered(CatAnimationOptions options);
+
 // Call often while awake (e.g. from game_update). If started: draws the current frame if it isn't on screen yet (after
-// start, set_animation or rewind), otherwise the next frame once the current one has had its frame_ms. Draws nothing
+// start, set_animation or rewind), otherwise the next frame once the current one has had its 400 ms. Draws nothing
 // while stopped. No-op for NULL.
 void cat_animation_update(CatAnimationRef cat_animation);
 
@@ -38,7 +42,7 @@ CatAnimation cat_animation_get_animation(CatAnimationRef cat_animation);
 // range or NULL.
 void cat_animation_set_animation(CatAnimationRef cat_animation, CatAnimation animation);
 
-// Plays from the current frame: the next update draws it and gives it a whole frame_ms before the next. No-op if
+// Plays from the current frame: the next update draws it and gives it a whole 400 ms before the next. No-op if
 // already started, and for NULL.
 void cat_animation_start(CatAnimationRef cat_animation);
 

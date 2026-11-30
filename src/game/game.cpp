@@ -1,7 +1,7 @@
 #include "game.h"
+#include "../base/util.h"
 #include "cat/cat.h"
 #include "cat/cat_demo.h"
-#include "../base/util.h"
 
 #define GAME_CAT_SCALE 2 // the cat is drawn at 2x: 128 x 128 px
 
@@ -16,13 +16,7 @@ GameRef game_init(GameOptions options) {
   ALLOC_REF(GameRef, game);
   game->device = options.device;
 
-  M5GFX *display = device_get_display(options.device);
-  game->cat = cat_init(CatOptions{
-      .device = options.device,
-      .x = (int16_t)((display->width() - CAT_FRAME_WIDTH * GAME_CAT_SCALE) / 2),
-      .y = (int16_t)((display->height() - CAT_FRAME_HEIGHT * GAME_CAT_SCALE) / 2),
-      .scale = GAME_CAT_SCALE,
-  });
+  game->cat = cat_init(CatOptions{.device = options.device, .scale = GAME_CAT_SCALE});
   if (!game->cat) {
     free(game);
     return NULL;

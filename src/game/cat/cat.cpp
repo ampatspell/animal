@@ -5,8 +5,6 @@
 
 struct Cat {
   DeviceRef device;
-  int16_t x; // top-left on the display, px
-  int16_t y;
   uint8_t scale;
   uint16_t size;   // drawn width and height, px
   uint16_t stride; // bytes per row of pixels
@@ -40,8 +38,6 @@ CatRef cat_init(CatOptions options) {
                 options.scale);
   ALLOC_REF(CatRef, cat);
   cat->device = options.device;
-  cat->x = options.x;
-  cat->y = options.y;
   cat->scale = options.scale;
   cat->size = CAT_FRAME_WIDTH * options.scale;
   cat->stride = (cat->size + 7) / 8;
@@ -55,21 +51,28 @@ CatRef cat_init(CatOptions options) {
   return cat;
 }
 
-CatBounds cat_get_bounds(CatRef cat) {
+DeviceRef cat_get_device(CatRef cat) {
   if (!cat) {
-    return CatBounds{};
+    return NULL;
   }
-  return CatBounds{.x = cat->x, .y = cat->y, .width = cat->size, .height = cat->size};
+  return cat->device;
 }
 
-void cat_render_frame(CatRef cat, CatAnimation animation, uint8_t frame) {
+DeviceSize cat_get_size(CatRef cat) {
+  if (!cat) {
+    return DeviceSize{};
+  }
+  return DeviceSize{.width = cat->size, .height = cat->size};
+}
+
+void cat_render_frame(CatRef cat, CatAnimation animation, uint8_t frame, int16_t x, int16_t y) {
   if (!cat || (unsigned)animation >= CAT_ANIMATION_COUNT || frame >= CAT_FRAME_COUNT) {
     return;
   }
   prv_scale(cat, cat_frames[animation][frame]);
   M5GFX *display = device_get_display(cat->device);
   display->startWrite();
-  display->drawBitmap(cat->x, cat->y, cat->pixels, cat->size, cat->size, TFT_BLACK, TFT_WHITE);
+  display->drawBitmap(x, y, cat->pixels, cat->size, cat->size, TFT_BLACK, TFT_WHITE);
   display->endWrite(); // refreshes the panel, unless the caller has a startWrite open
 }
 

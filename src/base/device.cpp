@@ -197,6 +197,13 @@ M5GFX *device_get_display(DeviceRef device) {
   return &M5.Display;
 }
 
+DeviceSize device_get_display_size(DeviceRef device) {
+  if (!device) {
+    return DeviceSize{};
+  }
+  return DeviceSize{.width = (uint16_t)M5.Display.width(), .height = (uint16_t)M5.Display.height()};
+}
+
 void device_full_refresh(DeviceRef device, DeviceDrawHandler draw, void *context) {
   if (!device) {
     return;

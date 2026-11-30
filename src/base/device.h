@@ -54,6 +54,15 @@ const DeviceButtons *device_get_buttons(DeviceRef device);
 // The board's e-ink display (M5.Display, 200 x 200, 1-bit), for drawing. NULL for NULL.
 M5GFX *device_get_display(DeviceRef device);
 
+// A size on the display, px.
+typedef struct {
+  uint16_t width;
+  uint16_t height;
+} DeviceSize;
+
+// The display's size in its current rotation (200 x 200 on the CoreInk). 0 x 0 for NULL.
+DeviceSize device_get_display_size(DeviceRef device);
+
 // Draws onto the display inside a full refresh; context is the pointer given to device_full_refresh.
 typedef void (*DeviceDrawHandler)(void *context);
 

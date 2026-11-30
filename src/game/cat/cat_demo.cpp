@@ -1,10 +1,9 @@
 #include "cat_demo.h"
-#include "cat_animation.h"
 #include "../../base/util.h"
+#include "cat_animation.h"
 #include <Arduino.h>
 
-#define DEMO_FRAME_MS 400 // per frame; the CoreInk panel refreshes at most every ~320 ms
-#define DEMO_LOOPS 2      // times each animation plays before the next one starts
+#define DEMO_LOOPS 2 // times each animation plays before the next one starts
 
 // The animation on screen, kept in RTC memory through deep sleep (back to 0 on a cold boot).
 RTC_DATA_ATTR static uint8_t s_animation;
@@ -45,9 +44,8 @@ CatDemoRef cat_demo_init(CatDemoOptions options) {
   GUARD_OPTIONS(options.device && options.cat, "CatDemo needs a device and a cat");
   ALLOC_REF(CatDemoRef, cat_demo);
   cat_demo->device = options.device;
-  cat_demo->cat_animation = cat_animation_init(CatAnimationOptions{
+  cat_demo->cat_animation = cat_animation_init_centered(CatAnimationOptions{
       .cat = options.cat,
-      .frame_ms = DEMO_FRAME_MS,
       .did_finish_loop = prv_did_finish_loop,
       .context = cat_demo,
   });

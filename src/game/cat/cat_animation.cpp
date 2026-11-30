@@ -2,15 +2,16 @@
 #include "../../base/util.h"
 #include <Arduino.h>
 
-#define DEFAULT_FRAME_MS 400
+#define FRAME_MS 400 // how long each frame stays on screen; the e-ink can't refresh faster than ~320 ms
 
 struct CatAnimator {
   CatRef cat;
+  int16_t x; // top-left on the display, px
+  int16_t y;
   CatAnimation animation;
   uint8_t frame; // 0 to CAT_FRAME_COUNT - 1
   bool playing;
-  bool needs_render; // the current frame isn't on screen yet: the next update draws it
-  uint16_t frame_ms;
+  bool needs_render;         // the current frame isn't on screen yet: the next update draws it
   uint32_t frame_started_ms; // millis() when the frame on screen was drawn
   CatAnimationHandler did_finish_loop;
   void *context;
@@ -22,13 +23,23 @@ CatAnimationRef cat_animation_init(CatAnimationOptions options) {
                 (int)options.animation);
   ALLOC_REF(CatAnimationRef, cat_animation);
   cat_animation->cat = options.cat;
+  cat_animation->x = options.x;
+  cat_animation->y = options.y;
   cat_animation->animation = options.animation;
   cat_animation->needs_render = true;
-  cat_animation->frame_ms = options.frame_ms ? options.frame_ms : DEFAULT_FRAME_MS;
   cat_animation->did_finish_loop = options.did_finish_loop;
   cat_animation->context = options.context;
 
   return cat_animation;
+}
+
+CatAnimationRef cat_animation_init_centered(CatAnimationOptions options) {
+  GUARD_OPTIONS(options.cat, "CatAnimation needs a cat");
+  DeviceSize display = device_get_display_size(cat_get_device(options.cat));
+  DeviceSize cat = cat_get_size(options.cat);
+  options.x = (int16_t)((display.width - cat.width) / 2);
+  options.y = (int16_t)((display.height - cat.height) / 2);
+  return cat_animation_init(options);
 }
 
 void cat_animation_update(CatAnimationRef cat_animation) {
@@ -36,7 +47,7 @@ void cat_animation_update(CatAnimationRef cat_animation) {
     return;
   }
   if (!cat_animation->needs_render) {
-    if (millis() - cat_animation->frame_started_ms < cat_animation->frame_ms) {
+    if (millis() - cat_animation->frame_started_ms < FRAME_MS) {
       return;
     }
     if (cat_animation->frame == CAT_FRAME_COUNT - 1 && cat_animation->did_finish_loop) {
@@ -49,7 +60,8 @@ void cat_animation_update(CatAnimationRef cat_animation) {
       cat_animation->frame = (cat_animation->frame + 1) % CAT_FRAME_COUNT;
     }
   }
-  cat_render_frame(cat_animation->cat, cat_animation->animation, cat_animation->frame);
+  cat_render_frame(cat_animation->cat, cat_animation->animation, cat_animation->frame, cat_animation->x,
+                   cat_animation->y);
   cat_animation->needs_render = false;
   cat_animation->frame_started_ms = millis();
 }
