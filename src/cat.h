@@ -6,17 +6,33 @@
 typedef struct Cat *CatRef; // opaque: struct is only defined in cat.cpp
 
 typedef struct {
-  int16_t x;         // left edge on the display, px
-  int16_t y;         // top edge on the display, px
-  uint32_t frame_ms; // time each frame stays on screen, ms; must be > 0
+  int16_t x;              // left edge on the display, px
+  int16_t y;              // top edge on the display, px
+  uint32_t frame_ms;      // time each frame stays on screen, ms; must be > 0
+  CatAnimation animation; // animation to start with; must be < CAT_ANIMATION_COUNT
 } CatOptions;
 
-// Draws the cat's happy animation (CAT_FRAME_WIDTH x CAT_FRAME_HEIGHT, see cat_frames.h) onto M5.Display.
+// Plays one of the cat's animations on M5.Display: 1-bit frames of CAT_FRAME_WIDTH x CAT_FRAME_HEIGHT display px
+// (see cat_frames.h), drawn 1:1 with their top-left at (x, y).
 // cat_init draws the first frame immediately; cat_update shows the next frame once frame_ms has passed.
 // Uses the display's current EPD mode; set a fast one first, or every frame does a full flashing refresh.
 CatRef cat_init(CatOptions options);
 
 // Call often (from app_loop). Redraws only when the frame changes. No-op for NULL.
 void cat_update(CatRef cat);
+
+// Switches animation and draws its first frame right away. No-op if unchanged, out of range or NULL.
+void cat_set_animation(CatRef cat, CatAnimation animation);
+
+// CAT_ANIMATION_COUNT for NULL.
+CatAnimation cat_get_animation(CatRef cat);
+
+// Paused: cat_update draws nothing. Unpausing restarts the current animation from its first frame (drawn right
+// away). No-op if unchanged or NULL.
+void cat_set_paused(CatRef cat, bool paused);
+
+// Draws one frame of any animation at the cat's position, without changing the current animation or its timing
+// (pause first, or the next cat_update draws over it). No-op if out of range or NULL.
+void cat_draw_frame(CatRef cat, CatAnimation animation, uint8_t frame);
 
 void cat_deinit(CatRef cat);

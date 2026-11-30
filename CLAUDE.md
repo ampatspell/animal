@@ -14,15 +14,19 @@ Arduino sketch for the **M5Stack CoreInk** (ESP32-PICO-D4, 1.54" 200x200 e-ink).
 
 ## Art
 
-Cat frames are drawn in code by [tools/cat_frames.py](tools/cat_frames.py) and written to `src/cat_frames.h` (generated, committed; don't edit by hand). Black lines on white, 1-bit, 100x100 px per frame.
+The cat's poses come from the sprite sheet `tools/reference/cat-sheet.png` (12 x 8 cells of 32 x 32: walk cycles front/side/back, sitting front/side/back, lying, curled up). [tools/cat_frames.py](tools/cat_frames.py) renders every frame at display resolution and writes `src/cat_frames.h` (enum, sizes, `extern` declarations) and `src/cat_frames.cpp` (the data) — generated and committed; don't edit by hand. Frames are 160 x 160, 1-bit, 3200 bytes each (~166 KB for 13 x 4); `cat.cpp` draws them 1:1 with `drawBitmap`.
 
 ```bash
-uv run tools/cat_frames.py --preview /path/to/preview.png   # regenerate + preview on a 200x200 screen
+uv run tools/cat_frames.py                                          # regenerate src/cat_frames.{h,cpp}
+uv run tools/cat_frames.py --preview /path/to/preview.png           # + contact sheet of every frame (2x)
+uv run tools/cat_frames.py --preview /path/to/preview.png --only sad  # preview just these; writes no code
 ```
 
-Look at the preview after every art change before building.
+Look at the preview after every art change before building; the script warns when a frame touches the edge (cropped).
 
-**Every cat state follows `tools/reference/cat.png`** (git-ignored; Simon's Cat-style): head and body one rounded blob in 3/4 view, pointed ear mid-top + squarish ear top-right, big oval eyes with dot pupils, small mouth loop, front-leg lines, scalloped toes, fluffy tail lying on the ground to the left, hatched ground. Draw it, don't trace it. States change eyes, mouth, tail and props (hearts, Zzz…), never the silhouette; reuse `draw_cat()`.
+How a pose is rendered (`pose()`): the sheet cell is mapped to colour classes, the inner layer of double-thick outlines becomes dark fur, it's upscaled 8x with EPX (pixel-art smoothing) and area-sampled to `S` = 5x the sheet (sitting cat ~70 x 95 px, about half the screen). Outer contour >= `CONTOUR` px, inner lines thinned by `LINE_THIN`, grey fur as 4x4 Bayer dither (`SHADE` levels out of 16). Eyes are found on the sheet and redrawn round with a highlight; expressions (`eyes_happy`, `eyes_closed`, `eyes_squeezed`, `eyes_lidded`, `brows`, `mouth_open`, `tears`) draw over them; sleeping poses use `eyes_happy(..., SLEEP_EYES)` (purring's ^ ^, lighter) with `put(..., eyes_from=<eyes-open twin>)`, since the sheet's closed eyes are too faint to detect. Loaf and curled-up cells (`CLEAN_HEAD_CELLS`) get a clean head from `Frame.head()`: below the eye line is redrawn with two tucked paws and a rounded chin, using the sitting head's proportions (`HEAD_*`); `face_points()` gives the matching nose/mouth/chin anchors. To rotate a finished cat (rolling), render it with `cat_image()` and transpose. Props are vector shapes drawn 4x supersampled (`Frame`), with dither fills for greys.
+
+Poses are named sheet cells (`SIT_FRONT`, `SIT_BACK`, `WALK_BACK`, `CURLED_ASLEEP`, `LOAF_FRONT`, …; `(row, col, hflip, vflip, facing, quarter_turns)`). `f.put(spec, cx, dx, dy)` stands a pose on `FLOOR` with a dithered shadow; use the back-view cells too (sad turns its back, wet walks away). Animations are listed in `ANIMATIONS`, `FRAME_COUNT` (4) frames each; the header gets a `CatAnimation` enum and names from that list.
 
 ## Code style: modules with opaque types
 
