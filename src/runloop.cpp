@@ -84,7 +84,6 @@ void runloop_update(RunloopRef runloop) {
       runloop->handlers.update(runloop->context);
     }
     if (will_go_to_sleep) {
-      LOG_INFO("Idle for %d s", RUNLOOP_IDLE_MS / 1000);
       prv_deep_sleep(runloop, RUNLOOP_SLEEP_IDLE);
       runloop->active_ms = millis(); // still awake: sleep failed; don't retry every loop
     }

@@ -137,9 +137,6 @@ DeviceRef device_init(void) {
   };
 
   device->wake = prv_woke_from_deep_sleep();
-  LOG_INFO("%s", device->wake == DEVICE_WAKE_BUTTON  ? "Woken by the dial"
-                 : device->wake == DEVICE_WAKE_TIMER ? "Woken by the timer"
-                                                     : "Starting");
   if (device->wake == DEVICE_WAKE_BUTTON) {
     M5.update();
     prv_wait_for_dial_release(); // the press that woke us shouldn't count as a new one
@@ -247,11 +244,6 @@ bool device_deep_sleep(DeviceRef device, uint32_t wake_after_s) {
   }
   M5.Display.waitDisplay();
   prv_wait_for_dial_release();
-  if (wake_after_s > 0) {
-    LOG_INFO("Deep sleep until the dial is pressed or %lu s pass", (unsigned long)wake_after_s);
-  } else {
-    LOG_INFO("Deep sleep until the dial is pressed");
-  }
   Serial.flush(); // send the line before the UART powers down
   prv_deep_sleep(wake_after_s);
   LOG_ERROR("Deep sleep failed"); // only reached if the wake-up couldn't be armed

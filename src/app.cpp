@@ -10,15 +10,27 @@ struct App {
 };
 
 static void prv_did_woke_up(DeviceWake wake, void *context) {
-  // nothing to do yet
+  if (wake == DEVICE_WAKE_NONE) {
+    LOG_INFO("• start");
+  } else if (wake == DEVICE_WAKE_BUTTON) {
+    LOG_INFO("• woke up for interaction");
+  } else if (wake == DEVICE_WAKE_TIMER) {
+    LOG_INFO("• woke up for periodic tasks");
+  }
 }
 
 static void prv_will_go_to_sleep(RunloopSleep reason, void *context) {
-  // nothing to do yet
+  if (reason == RUNLOOP_SLEEP_IDLE) {
+    LOG_INFO("• will go to sleep because device is idle");
+  } else if (reason == RUNLOOP_SLEEP_PERIODIC) {
+    LOG_INFO("• will go back to sleep after periodic task");
+  }
 }
 
 static void prv_update(void *context) {
-  // AppRef app = (AppRef)context;
+  LOG_INFO("• update");
+  AppRef app = (AppRef)context;
+  device_delay(app->device, 1000);
 }
 
 AppRef app_init(void) {

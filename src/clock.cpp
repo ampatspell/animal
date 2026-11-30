@@ -109,7 +109,6 @@ void clock_log(ClockRef clock) {
     LOG_INFO("Time unknown");
     return;
   }
-  LOG_INFO("Time %04d-%02d-%02d %02d:%02d:%02d", t.year, t.month, t.day, t.hour, t.minute, t.second);
 }
 
 void clock_deinit(ClockRef clock) {
