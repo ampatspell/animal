@@ -1,0 +1,47 @@
+#pragma once
+
+#include "clock.h"
+#include <M5GFX.h>
+#include <stdbool.h>
+#include <stdint.h>
+
+typedef struct Device *DeviceRef; // opaque: struct is only defined in device.cpp
+
+// The M5Stack CoreInk itself: starts M5Unified with this project's configuration (Serial at 115200 for LOG_*),
+// owns the board pins (dial press GPIO38 wakes it, power hold GPIO12 keeps it on when on battery), deep sleep and
+// the wall clock (battery-backed RTC, see clock.h).
+// Create it first; everything else uses M5.* after it. Only one can exist; returns NULL if one already does or
+// allocation fails.
+DeviceRef device_init(void);
+
+// True if this boot is a wake-up from device_sleep (the sketch restarted). The dial press that woke it has already
+// been released by the time device_init returns, so it doesn't count as a new press. false for NULL.
+bool device_get_woke(DeviceRef device);
+
+// The wall clock, created by device_init and freed by device_deinit. NULL if the board's RTC is missing (the device
+// still works, without wall time) and for NULL.
+ClockRef device_get_clock(DeviceRef device);
+
+// The board's e-ink display (M5.Display, 200 x 200, 1-bit), for drawing. NULL for NULL.
+M5GFX *device_get_display(DeviceRef device);
+
+// Draws onto the display inside a full refresh; context is the pointer given to device_full_refresh.
+typedef void (*DeviceDrawHandler)(void *context);
+
+// One full (flashing, high-quality) refresh of the e-ink: clears the screen to white, calls draw (may be NULL) to
+// add content, and waits until the panel has finished; clears any ghosting. Afterwards the panel is back in its
+// fast mode, so later drawing does quick partial refreshes. No-op for NULL.
+void device_full_refresh(DeviceRef device, DeviceDrawHandler draw, void *context);
+
+// Call once per loop: reads the buttons (M5.update). No-op for NULL.
+void device_update(DeviceRef device);
+
+// Waits `ms` milliseconds (M5.delay: yields to other tasks, keeps the watchdog fed). No-op for NULL.
+void device_delay(DeviceRef device, uint32_t ms);
+
+// Deep-sleeps until the dial is pressed; on success never returns (waking restarts the sketch, RAM is lost except
+// RTC_DATA_ATTR variables, the e-ink keeps its image). Waits for the dial to be released first and for the display
+// to finish refreshing. Returns false if sleep couldn't be armed (and for NULL).
+bool device_sleep(DeviceRef device);
+
+void device_deinit(DeviceRef device);

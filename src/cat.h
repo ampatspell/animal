@@ -1,27 +1,27 @@
 #pragma once
 
 #include "cat_frames.h"
+#include "device.h"
 #include <stdint.h>
 
 typedef struct Cat *CatRef; // opaque: struct is only defined in cat.cpp
 
 typedef struct {
-  int16_t x;              // left edge on the display, px
-  int16_t y;              // top edge on the display, px
-  uint32_t frame_ms;      // time each frame stays on screen, ms; must be > 0
-  CatAnimation animation; // animation to start with; must be < CAT_ANIMATION_COUNT
+  DeviceRef device; // draws on its display; must not be NULL and must outlive the cat
 } CatOptions;
 
-// Plays one of the cat's animations on M5.Display: 1-bit frames of CAT_FRAME_WIDTH x CAT_FRAME_HEIGHT display px
-// (see cat_frames.h), drawn 1:1 with their top-left at (x, y).
-// cat_init draws the first frame immediately; cat_update shows the next frame once frame_ms has passed.
+// Plays one of the cat's animations on the device's display: 1-bit frames of CAT_FRAME_WIDTH x CAT_FRAME_HEIGHT
+// display px (see cat_frames.h), drawn 1:1, centred horizontally in the area above the bottom line of text.
+// Starts paused on the happy animation: cat_init draws nothing; cat_set_paused(cat, false) draws the first frame and
+// from then on cat_update shows the next frame every 700 ms.
 // Uses the display's current EPD mode; set a fast one first, or every frame does a full flashing refresh.
 CatRef cat_init(CatOptions options);
 
 // Call often (from app_loop). Redraws only when the frame changes. No-op for NULL.
 void cat_update(CatRef cat);
 
-// Switches animation and draws its first frame right away. No-op if unchanged, out of range or NULL.
+// Switches animation and draws its first frame right away (while paused it only switches; the new animation shows
+// on unpausing). No-op if unchanged, out of range or NULL.
 void cat_set_animation(CatRef cat, CatAnimation animation);
 
 // CAT_ANIMATION_COUNT for NULL.

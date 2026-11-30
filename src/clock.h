@@ -7,12 +7,12 @@ typedef struct Clock *ClockRef; // opaque: struct is only defined in clock.cpp
 
 // Local wall time (no time zone: whatever the uploading computer's clock said).
 typedef struct {
-  uint16_t year;  // e.g. 2026
-  uint8_t month;  // 1-12
-  uint8_t day;    // 1-31
-  uint8_t hour;   // 0-23
-  uint8_t minute; // 0-59
-  uint8_t second; // 0-59
+  uint16_t year;   // e.g. 2026
+  uint8_t month;   // 1-12
+  uint8_t day;     // 1-31
+  uint8_t hour;    // 0-23
+  uint8_t minute;  // 0-59
+  uint8_t second;  // 0-59
   uint8_t weekday; // 0 Sunday .. 6 Saturday
 } ClockTime;
 
