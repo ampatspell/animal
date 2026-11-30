@@ -63,6 +63,17 @@ ClockRef device_get_clock(DeviceRef device) {
   return device->clock;
 }
 
+int8_t device_get_battery_level(DeviceRef device) {
+  if (!device) {
+    return -1;
+  }
+  int32_t level = M5.Power.getBatteryLevel(); // negative on errors / unsupported boards
+  if (level < 0) {
+    return -1;
+  }
+  return (int8_t)CLAMP(level, 0, 100);
+}
+
 M5GFX *device_get_display(DeviceRef device) {
   if (!device) {
     return NULL;
