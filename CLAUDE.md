@@ -12,6 +12,8 @@ Arduino sketch for the **M5Stack CoreInk** (ESP32-PICO-D4, 1.54" 200x200 e-ink).
   --build-path build .
 ```
 
+`tools/upload.sh` (VS Code task "Upload and monitor") stamps the time, builds and uploads with the board/port from `.vscode/arduino.yaml`, then runs `arduino-cli monitor` at 115200 in the terminal. It stops a previous run's monitor first; the VS Code Serial Monitor tab has to be stopped by hand before uploading (the extension doesn't release the port).
+
 ### Clock
 
 `src/clock.cpp` keeps wall time on the battery-backed RTC (`M5.Rtc`, runs through sleep and power-off). Uploading sets it: `tools/stamp_time.sh` writes the local time (+`UPLOAD_LAG`, default 25 s for build + flash) to `src/build_time.h` (git-ignored), and on the first boot after that upload the firmware sets the RTC and remembers the stamp in NVS so later boots keep the running time. The VS Code extension runs the script via `prebuild` in `.vscode/arduino.yaml` on uploads only; when uploading with `arduino-cli`, run `./tools/stamp_time.sh` before compiling. Without `build_time.h` the RTC is never set. Serial logs (`LOG_*`) are at 115200 baud.
