@@ -14,7 +14,7 @@ typedef struct {
   m5::Button_Class *press; // dial pressed in (M5.BtnB, GPIO38); also wakes the board from device_deep_sleep
   m5::Button_Class *down;  // dial rolled down (M5.BtnC, GPIO39)
   m5::Button_Class *top;   // button on the top edge (M5.BtnEXT, GPIO5)
-  m5::Button_Class *power; // power button on the side (M5.BtnPWR, GPIO27); holding it switches the board off
+  m5::Button_Class *power; // power button on the side (M5.BtnPWR, GPIO27); also powers the board on when it's off
 } DeviceButtons;
 
 // The M5Stack CoreInk itself: starts M5Unified with this project's configuration (Serial at 115200 for LOG_*),

@@ -15,6 +15,8 @@
 #define BATTERY_RISE_MV 15      // a rise this big across the history means charging
 #define BATTERY_LOG 1           // log every sample
 
+#define BUTTON_LOG 1 // log every button press and release
+
 struct Device {
   bool woke;
   DeviceButtons buttons;
@@ -63,6 +65,17 @@ static void prv_sample_battery(DeviceRef device) {
            device->battery_count, device_get_battery_level(device), device_is_charging(device) ? "yes" : "no");
 #endif
 }
+
+#if BUTTON_LOG
+static void prv_log_button(m5::Button_Class *button, const char *name) {
+  if (button->wasPressed()) {
+    LOG_INFO("Button %s pressed", name);
+  }
+  if (button->wasReleased()) {
+    LOG_INFO("Button %s released", name);
+  }
+}
+#endif
 
 static void prv_wait_for_dial_release(void) {
   while (M5.BtnB.isPressed()) {
@@ -192,6 +205,13 @@ void device_update(DeviceRef device) {
     return;
   }
   M5.update();
+#if BUTTON_LOG
+  prv_log_button(device->buttons.up, "up");
+  prv_log_button(device->buttons.press, "press");
+  prv_log_button(device->buttons.down, "down");
+  prv_log_button(device->buttons.top, "top");
+  prv_log_button(device->buttons.power, "power");
+#endif
   if (millis() - device->battery_sampled_ms >= BATTERY_SAMPLE_MS) {
     prv_sample_battery(device);
   }
