@@ -57,8 +57,9 @@ typedef struct CatState *CatStateRef; // opaque: struct is only defined in cat_s
 #define CAT_STATE_MOOD_LONELY 10 // love at or below: crying
 #define CAT_STATE_MOOD_SAD 30    // love at or below: sad
 #define CAT_STATE_MOOD_BORED 30  // fun at or below: bored
-#define CAT_STATE_MOOD_CONTENT                                                                                         \
-  70 // food, water, fun and love at or above, sleepiness at or below 100 - this, no mess: happy
+// Food, water, fun and love at or above, sleepiness at or below 100 - this: happy (a mess below CAT_STATE_MOOD_MESSY
+// doesn't matter).
+#define CAT_STATE_MOOD_CONTENT 70
 
 // What the state tells its owner; context is CatStateOptions.context. Any member may be NULL.
 typedef struct {
@@ -110,7 +111,8 @@ bool cat_state_wake_up(CatStateRef cat_state);
 
 // The animation that shows how the cat feels, from her most pressing need down (thresholds above): sleeping (asleep),
 // hungry,
-// thirsty, pooped, crying, sad, bored, happy when every need is well met, otherwise idle. CAT_ANIMATION_IDLE for NULL.
+// thirsty, pooped, crying, sad, bored, happy when every need is well met (a mess too small to
+// show as pooped doesn't count), otherwise idle. CAT_ANIMATION_IDLE for NULL.
 CatAnimation cat_state_get_mood(CatStateRef cat_state);
 
 // Passed on from cat_update: on every loop while awake, also while the menu is shown. Passes it on to the levels

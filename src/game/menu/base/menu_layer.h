@@ -23,7 +23,8 @@ typedef struct {
 // the other layers while it's visible: a double border and its items (menu_item.h) stacked from the top, one of them
 // highlighted. Starts hidden, with no items; menu_layer_add_item adds them. Each time it opens it asks
 // every item whether it's in the menu now (menu_item_is_visible), lays out only those and highlights the first. As many
-// rows as fit the frame show at once (5 in the game's menu); when there are more, they scroll with the highlight. Its
+// rows as fit the frame show at once (5 in the game's menu); when there are more, they scroll with the highlight, and a
+// scrollbar at the right edge shows how far. Its
 // owner shows and hides it (menu_layer_set_visible). While shown it reads the dial in menu_layer_update: rolling moves
 // the highlight (wrapping around), pressing selects the highlighted item and the top button calls on_back. Only
 // menu_layer_draw draws (one partial refresh, in the display's current EPD mode), only inside its frame. It doesn't

@@ -1,10 +1,13 @@
 #include "menu_layer.h"
 #include "../../../base/util.h"
 
-#define MENU_LAYER_RADIUS 8       // px, corners of the border
-#define MENU_LAYER_PADDING 8      // px between the border and the items
-#define MENU_LAYER_ITEM_HEIGHT 28 // px
-#define MENU_LAYER_ITEM_SPACING 4 // px between items
+#define MENU_LAYER_RADIUS 8          // px, corners of the border
+#define MENU_LAYER_PADDING 8         // px between the border and the items
+#define MENU_LAYER_ITEM_HEIGHT 28    // px
+#define MENU_LAYER_ITEM_SPACING 4    // px between items
+#define MENU_LAYER_SCROLLBAR_WIDTH 4 // px, at the right edge when the items scroll
+#define MENU_LAYER_SCROLLBAR_GAP 4   // px between the items and the scrollbar
+#define MENU_LAYER_SCROLLBAR_MIN 8   // px, shortest the thumb gets
 
 struct MenuLayer {
   DeviceRef device;
@@ -23,14 +26,35 @@ struct MenuLayer {
   bool needs_render; // the menu's contents changed: the next update redraws it if visible
 };
 
-static DeviceRect prv_item_frame(MenuLayerRef menu_layer, uint8_t index) {
+// More items are shown than fit: they scroll, and the scrollbar is drawn.
+static bool prv_is_scrollable(MenuLayerRef menu_layer) {
+  return menu_layer->shown_count > menu_layer->rows;
+}
+
+// The row's frame; narrower when there's a scrollbar beside the rows.
+static DeviceRect prv_item_frame(MenuLayerRef menu_layer, uint8_t row) {
   DeviceRect frame = menu_layer->frame;
+  int16_t scrollbar = prv_is_scrollable(menu_layer) ? MENU_LAYER_SCROLLBAR_WIDTH + MENU_LAYER_SCROLLBAR_GAP : 0;
   return DeviceRect{
       .x = (int16_t)(frame.x + MENU_LAYER_PADDING),
-      .y = (int16_t)(frame.y + MENU_LAYER_PADDING + index * (MENU_LAYER_ITEM_HEIGHT + MENU_LAYER_ITEM_SPACING)),
-      .width = (uint16_t)(frame.width - 2 * MENU_LAYER_PADDING),
+      .y = (int16_t)(frame.y + MENU_LAYER_PADDING + row * (MENU_LAYER_ITEM_HEIGHT + MENU_LAYER_ITEM_SPACING)),
+      .width = (uint16_t)(frame.width - 2 * MENU_LAYER_PADDING - scrollbar),
       .height = MENU_LAYER_ITEM_HEIGHT,
   };
+}
+
+// The scrollbar right of the rows, as tall as them: a thin track and a thumb whose length is the share of the items
+// that fit and whose position is how far the list is scrolled.
+static void prv_render_scrollbar(MenuLayerRef menu_layer, M5GFX *display) {
+  DeviceRect frame = menu_layer->frame;
+  int16_t x = frame.x + frame.width - MENU_LAYER_PADDING - MENU_LAYER_SCROLLBAR_WIDTH;
+  int16_t y = frame.y + MENU_LAYER_PADDING;
+  int16_t height = menu_layer->rows * (MENU_LAYER_ITEM_HEIGHT + MENU_LAYER_ITEM_SPACING) - MENU_LAYER_ITEM_SPACING;
+  display->drawFastVLine(x + MENU_LAYER_SCROLLBAR_WIDTH / 2, y, height, TFT_BLACK);
+  int16_t thumb = MAX(MENU_LAYER_SCROLLBAR_MIN, height * menu_layer->rows / menu_layer->shown_count);
+  int16_t scrolls = menu_layer->shown_count - menu_layer->rows; // > 0 when scrollable
+  int16_t top = y + (height - thumb) * menu_layer->first / scrolls;
+  display->fillRoundRect(x, top, MENU_LAYER_SCROLLBAR_WIDTH, thumb, MENU_LAYER_SCROLLBAR_WIDTH / 2, TFT_BLACK);
 }
 
 static void prv_render(MenuLayerRef menu_layer) {
@@ -47,6 +71,9 @@ static void prv_render(MenuLayerRef menu_layer) {
       uint8_t i = menu_layer->first + row;
       menu_item_render(menu_layer->items[menu_layer->shown[i]], display, prv_item_frame(menu_layer, row),
                        i == menu_layer->highlighted);
+    }
+    if (prv_is_scrollable(menu_layer)) {
+      prv_render_scrollbar(menu_layer, display);
     }
   }
   display->clearClipRect();

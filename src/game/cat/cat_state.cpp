@@ -286,8 +286,8 @@ CatAnimation cat_state_get_mood(CatStateRef cat_state) {
     return CAT_ANIMATION_BORED;
   }
   if (food >= CAT_STATE_MOOD_CONTENT && water >= CAT_STATE_MOOD_CONTENT && fun >= CAT_STATE_MOOD_CONTENT &&
-      love >= CAT_STATE_MOOD_CONTENT && sleepiness <= CAT_PROPERTY_MAX_LEVEL - CAT_STATE_MOOD_CONTENT && mess == 0) {
-    return CAT_ANIMATION_HAPPY;
+      love >= CAT_STATE_MOOD_CONTENT && sleepiness <= CAT_PROPERTY_MAX_LEVEL - CAT_STATE_MOOD_CONTENT) {
+    return CAT_ANIMATION_HAPPY; // a mess too small to show (below CAT_STATE_MOOD_MESSY) doesn't spoil it
   }
   return CAT_ANIMATION_IDLE;
 }
