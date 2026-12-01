@@ -240,6 +240,13 @@ void device_full_refresh(DeviceRef device, DeviceDrawHandler draw, void *context
   M5.Display.setEpdMode(epd_mode_t::epd_fastest);
 }
 
+void device_fastest_refresh(DeviceRef device) {
+  if (!device) {
+    return;
+  }
+  M5.Display.setEpdMode(epd_mode_t::epd_fastest);
+}
+
 void device_update(DeviceRef device) {
   if (!device) {
     return;

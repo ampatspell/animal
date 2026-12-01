@@ -84,6 +84,12 @@ typedef void (*DeviceDrawHandler)(void *context);
 // fast mode, so later drawing does quick partial refreshes. No-op for NULL.
 void device_full_refresh(DeviceRef device, DeviceDrawHandler draw, void *context);
 
+// Puts the e-ink in its fastest refresh mode (epd_fastest: quick partial refreshes, more ghosting) for the drawing
+// that follows. Doesn't draw or refresh anything itself, and doesn't wait for a refresh in progress. The panel is
+// already in this mode after device_full_refresh; use it to switch back after setting another mode on the display
+// directly. No-op for NULL.
+void device_fastest_refresh(DeviceRef device);
+
 // Call once per loop: reads the buttons (M5.update) and, once a minute, samples the battery voltage for
 // device_is_charging. No-op for NULL.
 void device_update(DeviceRef device);
