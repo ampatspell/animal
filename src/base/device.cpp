@@ -123,6 +123,7 @@ DeviceRef device_init(void) {
   // A timer wake-up mustn't touch the e-ink (M5.begin otherwise clears it with a full, flashing refresh).
   cfg.clear_display = esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_TIMER;
   M5.begin(cfg);
+  M5.Display.setEpdMode(epd_mode_t::epd_fastest);
 
   ALLOC_REF(DeviceRef, device);
   device->buttons = DeviceButtons{

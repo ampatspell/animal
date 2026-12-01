@@ -46,12 +46,6 @@ AppRef app_init(void) {
   });
   GUARD_INIT(app->runloop, app_deinit, app);
 
-  // One full refresh to clear the panel; later drawing uses fast partial refreshes. Not on a periodic wake-up: the
-  // runloop goes back to sleep at once, and the screen keeps what it showed.
-  if (device_get_wake(app->device) != DEVICE_WAKE_TIMER) {
-    device_full_refresh(app->device, NULL, NULL);
-  }
-
   return app;
 }
 
