@@ -15,7 +15,7 @@
 #define BATTERY_RISE_MV 15      // a rise this big across the history means charging
 
 #define BATTERY_LOG 1 // log every sample
-#define BUTTON_LOG 1  // log every button press and release
+#define BUTTON_LOG 0  // log every button press and release
 
 struct Device {
   DeviceWake wake;
