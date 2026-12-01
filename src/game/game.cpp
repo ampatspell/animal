@@ -1,14 +1,14 @@
 #include "game.h"
 #include "../base/util.h"
-#include "cat/cat.h"
-#include "cat/cat_demo.h"
-
-#define GAME_CAT_SCALE 2 // the cat is drawn at 2x: 128 x 128 px
+#include "cat/cat_layer.h"
+#include "menu/menu_layer.h"
+#include "stats/stats_layer.h"
 
 struct Game {
   DeviceRef device;
-  CatRef cat;          // the pet; owned by the game
-  CatDemoRef cat_demo; // plays every animation with the cat; owned by the game
+  StatsLayerRef stats_layer; // owned by the game
+  CatLayerRef cat_layer;     // owned by the game
+  MenuLayerRef menu_layer;   // owned by the game
 };
 
 GameRef game_init(GameOptions options) {
@@ -17,11 +17,14 @@ GameRef game_init(GameOptions options) {
   ALLOC_REF(GameRef, game);
   game->device = options.device;
 
-  game->cat = cat_init(CatOptions{.device = options.device, .scale = GAME_CAT_SCALE});
-  GUARD_INIT(game->cat, game_deinit, game);
+  game->stats_layer = stats_layer_init(StatsLayerOptions{.device = options.device});
+  GUARD_INIT(game->stats_layer, game_deinit, game);
 
-  game->cat_demo = cat_demo_init(CatDemoOptions{.device = options.device, .cat = game->cat});
-  GUARD_INIT(game->cat_demo, game_deinit, game);
+  game->cat_layer = cat_layer_init(CatLayerOptions{.device = options.device});
+  GUARD_INIT(game->cat_layer, game_deinit, game);
+
+  game->menu_layer = menu_layer_init(MenuLayerOptions{.device = options.device});
+  GUARD_INIT(game->menu_layer, game_deinit, game);
 
   return game;
 }
@@ -43,7 +46,9 @@ void game_update(GameRef game) {
   if (!game) {
     return;
   }
-  cat_demo_update(game->cat_demo);
+  stats_layer_update(game->stats_layer);
+  cat_layer_update(game->cat_layer);
+  menu_layer_update(game->menu_layer);
 }
 
 void game_will_go_to_sleep(GameRef game, RunloopSleep reason) {
@@ -61,7 +66,8 @@ void game_deinit(GameRef game) {
   if (!game) {
     return;
   }
-  cat_demo_deinit(game->cat_demo);
-  cat_deinit(game->cat);
+  menu_layer_deinit(game->menu_layer);
+  cat_layer_deinit(game->cat_layer);
+  stats_layer_deinit(game->stats_layer);
   free(game);
 }

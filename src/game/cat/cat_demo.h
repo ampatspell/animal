@@ -8,9 +8,11 @@ typedef struct CatDemo *CatDemoRef; // opaque: struct is only defined in cat_dem
 typedef struct {
   DeviceRef device; // reads its dial; must not be NULL and must outlive the demo
   CatRef cat;       // draws the frames, as big as it was set up; must not be NULL and must outlive the demo
+  int16_t x;        // top-left corner of the frames on the display, px
+  int16_t y;
 } CatDemoOptions;
 
-// Plays every animation of the cat on the device's display, centred, one after another. Every animation plays
+// Plays every animation of the cat on the device's display at options.x, y, one after another. Every animation plays
 // twice, then the next one starts (after the last comes the first). The dial steps through them by hand: rolled up =
 // previous, rolled down = next, pressed = pause/resume the automatic advance (the current animation keeps looping while
 // paused). cat_demo_init draws nothing; the first cat_demo_update draws. Plays them with a cat_animation of its own

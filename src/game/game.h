@@ -9,9 +9,9 @@ typedef struct {
   DeviceRef device; // must not be NULL and must outlive the game
 } GameOptions;
 
-// The pet game. Contents not decided yet. Owns the cat (cat.h), drawn at 2x (128 x 128 px), and for now the demo
-// (cat_demo.h), which plays every animation with that cat centred on the display, driven by game_update. game_init
-// draws nothing. Returns NULL if device is NULL or allocation fails.
+// The pet game, in three layers stacked on the display: the stats (stats_layer.h) at the top, the cat (cat_layer.h) in
+// the middle and the menu (menu_layer.h) at the bottom; each places itself. Owns all three; game_update drives them.
+// game_init draws nothing. Returns NULL if device is NULL or allocation fails.
 GameRef game_init(GameOptions options);
 
 // The board started or woke up (see DeviceWake). After DEVICE_WAKE_TIMER it goes back to sleep when this returns.

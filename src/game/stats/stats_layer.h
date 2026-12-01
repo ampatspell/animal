@@ -1,0 +1,23 @@
+#pragma once
+
+#include "../../base/device.h"
+
+typedef struct StatsLayer *StatsLayerRef; // opaque: struct is only defined in stats_layer.cpp
+
+typedef struct {
+  DeviceRef device; // draws on its display; must not be NULL and must outlive the layer
+} StatsLayerOptions;
+
+// The pet's stats, in a 36 px strip across the top of the display. Contents not decided yet: for now it draws a
+// placeholder, the label "stats" and a line along its bottom edge. stats_layer_init draws nothing; the first
+// stats_layer_update draws (one partial refresh, in the display's current EPD mode). Draws only inside its frame.
+// Returns NULL if device is NULL or allocation fails.
+StatsLayerRef stats_layer_init(StatsLayerOptions options);
+
+// The area it draws in, px. All 0 for NULL.
+DeviceRect stats_layer_get_frame(StatsLayerRef stats_layer);
+
+// Call on every loop while awake: draws the layer if it isn't on screen yet. No-op for NULL.
+void stats_layer_update(StatsLayerRef stats_layer);
+
+void stats_layer_deinit(StatsLayerRef stats_layer);

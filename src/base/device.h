@@ -73,6 +73,14 @@ typedef struct {
   uint16_t height;
 } DeviceSize;
 
+// An area on the display, px.
+typedef struct {
+  int16_t x; // top-left corner
+  int16_t y;
+  uint16_t width;
+  uint16_t height;
+} DeviceRect;
+
 // The display's size in its current rotation (200 x 200 on the CoreInk). 0 x 0 for NULL.
 DeviceSize device_get_display_size(DeviceRef device);
 

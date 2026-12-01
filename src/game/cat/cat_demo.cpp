@@ -44,8 +44,10 @@ CatDemoRef cat_demo_init(CatDemoOptions options) {
   GUARD_OPTIONS(options.device && options.cat, "CatDemo needs a device and a cat");
   ALLOC_REF(CatDemoRef, cat_demo);
   cat_demo->device = options.device;
-  cat_demo->cat_animation = cat_animation_init_centered(CatAnimationOptions{
+  cat_demo->cat_animation = cat_animation_init(CatAnimationOptions{
       .cat = options.cat,
+      .x = options.x,
+      .y = options.y,
       .did_finish_loop = prv_did_finish_loop,
       .context = cat_demo,
   });
