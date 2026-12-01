@@ -9,7 +9,7 @@ typedef enum {
   CAT_STATE_LOVE,
   CAT_STATE_POTTY,
   CAT_STATE_MESS,
-  CAT_STATE_SLEEP,
+  CAT_STATE_SLEEPINESS,
   CAT_STATE_COUNT,
 } CatStateLevel;
 
@@ -115,15 +115,15 @@ CatStateRef cat_state_init(CatStateOptions options) {
   });
   GUARD_INIT(cat_state->properties[CAT_STATE_LOVE], cat_state_deinit, cat_state);
 
-  cat_state->properties[CAT_STATE_SLEEP] = prv_property_init(CatStatePropertyOptions{
+  cat_state->properties[CAT_STATE_SLEEPINESS] = prv_property_init(CatStatePropertyOptions{
       .cat_state = cat_state,
       .clock = options.clock,
-      .key = "sleep",
-      .seconds = CAT_STATE_SLEEP_SECONDS,
-      .default_level = CAT_STATE_SLEEP_DEFAULT,
+      .key = "sleepiness",
+      .seconds = CAT_STATE_SLEEPINESS_SECONDS,
+      .default_level = CAT_STATE_SLEEPINESS_DEFAULT,
       .direction = CAT_PROPERTY_COUNT_UP,
   });
-  GUARD_INIT(cat_state->properties[CAT_STATE_SLEEP], cat_state_deinit, cat_state);
+  GUARD_INIT(cat_state->properties[CAT_STATE_SLEEPINESS], cat_state_deinit, cat_state);
 
   cat_state->properties[CAT_STATE_POTTY] = prv_property_init(CatStatePropertyOptions{
       .cat_state = cat_state,
@@ -199,11 +199,49 @@ CatPropertyRef cat_state_get_mess(CatStateRef cat_state) {
   return cat_state->properties[CAT_STATE_MESS];
 }
 
-CatPropertyRef cat_state_get_sleep(CatStateRef cat_state) {
+CatPropertyRef cat_state_get_sleepiness(CatStateRef cat_state) {
   if (!cat_state) {
     return NULL;
   }
-  return cat_state->properties[CAT_STATE_SLEEP];
+  return cat_state->properties[CAT_STATE_SLEEPINESS];
+}
+
+CatAnimation cat_state_get_mood(CatStateRef cat_state) {
+  if (!cat_state) {
+    return CAT_ANIMATION_IDLE;
+  }
+  uint8_t food = cat_property_get_level(cat_state->properties[CAT_STATE_FOOD]);
+  uint8_t water = cat_property_get_level(cat_state->properties[CAT_STATE_WATER]);
+  uint8_t fun = cat_property_get_level(cat_state->properties[CAT_STATE_FUN]);
+  uint8_t love = cat_property_get_level(cat_state->properties[CAT_STATE_LOVE]);
+  uint8_t mess = cat_property_get_level(cat_state->properties[CAT_STATE_MESS]);
+  uint8_t sleepiness = cat_property_get_level(cat_state->properties[CAT_STATE_SLEEPINESS]);
+  if (sleepiness >= CAT_STATE_MOOD_SLEEPY) {
+    return CAT_ANIMATION_SLEEPING;
+  }
+  if (food <= CAT_STATE_MOOD_NEEDY) {
+    return CAT_ANIMATION_HUNGRY;
+  }
+  if (water <= CAT_STATE_MOOD_NEEDY) {
+    return CAT_ANIMATION_THIRSTY;
+  }
+  if (mess >= CAT_STATE_MOOD_MESSY) {
+    return CAT_ANIMATION_POOPED;
+  }
+  if (love <= CAT_STATE_MOOD_LONELY) {
+    return CAT_ANIMATION_CRYING;
+  }
+  if (love <= CAT_STATE_MOOD_SAD) {
+    return CAT_ANIMATION_SAD;
+  }
+  if (fun <= CAT_STATE_MOOD_BORED) {
+    return CAT_ANIMATION_BORED;
+  }
+  if (food >= CAT_STATE_MOOD_CONTENT && water >= CAT_STATE_MOOD_CONTENT && fun >= CAT_STATE_MOOD_CONTENT &&
+      love >= CAT_STATE_MOOD_CONTENT && sleepiness <= CAT_PROPERTY_MAX_LEVEL - CAT_STATE_MOOD_CONTENT && mess == 0) {
+    return CAT_ANIMATION_HAPPY;
+  }
+  return CAT_ANIMATION_IDLE;
 }
 
 void cat_state_update(CatStateRef cat_state) {

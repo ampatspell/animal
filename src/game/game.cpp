@@ -43,7 +43,8 @@ GameRef game_init(GameOptions options) {
   GUARD_INIT(stats_add_property(game->stats, STATS_ICON_WATER, cat_state_get_water(cat_state)), game_deinit, game);
   GUARD_INIT(stats_add_property(game->stats, STATS_ICON_FUN, cat_state_get_fun(cat_state)), game_deinit, game);
   GUARD_INIT(stats_add_property(game->stats, STATS_ICON_LOVE, cat_state_get_love(cat_state)), game_deinit, game);
-  GUARD_INIT(stats_add_property(game->stats, STATS_ICON_SLEEP, cat_state_get_sleep(cat_state)), game_deinit, game);
+  GUARD_INIT(stats_add_property(game->stats, STATS_ICON_SLEEPINESS, cat_state_get_sleepiness(cat_state)), game_deinit,
+             game);
 
   game->menu = menu_init(MenuOptions{
       .device = options.device,

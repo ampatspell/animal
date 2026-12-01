@@ -8,12 +8,18 @@ struct Cat {
   CatLayerRef cat_layer; // owned by the cat
 };
 
-#define CAT_POOPING_TIMES 2 // loops of the pooping animation when the cat poops
+#define CAT_POOPING_TIMES 5 // loops of the pooping animation when the cat poops
 
 // From the state: the potty got full and the cat pooped.
 static void prv_state_did_poop(CatStateRef cat_state, void *context) {
   CatRef cat = (CatRef)context;
   cat_layer_play(cat->cat_layer, CAT_ANIMATION_POOPING, CAT_POOPING_TIMES);
+}
+
+// From the layer's animation queue, whenever nothing is queued: loop the animation that shows her mood.
+static CatAnimation prv_choose_looping(void *context) {
+  CatRef cat = (CatRef)context;
+  return cat_state_get_mood(cat->cat_state);
 }
 
 CatRef cat_init(CatOptions options) {
@@ -38,6 +44,8 @@ CatRef cat_init(CatOptions options) {
               .width = display.width,
               .height = (uint16_t)(display.height - options.stats_height),
           },
+      .choose_looping = prv_choose_looping,
+      .context = cat,
   });
   GUARD_INIT(cat->cat_layer, cat_deinit, cat);
 

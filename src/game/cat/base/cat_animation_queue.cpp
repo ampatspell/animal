@@ -10,7 +10,9 @@ typedef struct {
 struct CatAnimationQueue {
   CatAnimationRef cat_animation; // plays the frames; owned by the queue
   CatAnimation looping;          // plays when nothing is queued
-  uint8_t remaining;             // loops the queued animation on screen still has after this one; 0 otherwise
+  CatAnimationQueueLoopingHandler choose_looping;
+  void *context;
+  uint8_t remaining; // loops the queued animation on screen still has after this one; 0 otherwise
   CatAnimationQueued queued[CAT_ANIMATION_QUEUE_MAX]; // waiting to play, first one first
   uint8_t count;
 };
@@ -18,6 +20,17 @@ struct CatAnimationQueue {
 // Name of animation for the log (cat_frames.h).
 static const char *prv_name(CatAnimation animation) {
   return (unsigned)animation < CAT_ANIMATION_COUNT ? cat_animation_names[animation] : "?";
+}
+
+// Asks choose_looping (if any) which animation to loop now.
+static void prv_choose_looping(CatAnimationQueueRef queue) {
+  if (!queue->choose_looping) {
+    return;
+  }
+  CatAnimation animation = queue->choose_looping(queue->context);
+  if ((unsigned)animation < CAT_ANIMATION_COUNT) {
+    queue->looping = animation;
+  }
 }
 
 // From the animation, at the end of each loop: plays the queued animation on screen again if it has loops left,
@@ -39,6 +52,7 @@ static void prv_did_finish_loop(CatAnimation animation, void *context) {
     cat_animation_set_animation(queue->cat_animation, next.animation); // no-op if the same: it wraps to frame 0
     return;
   }
+  prv_choose_looping(queue);
   if (animation != queue->looping) {
     LOG_INFO("Cat animation: %s finished, looping %s", prv_name(animation), prv_name(queue->looping));
   }
@@ -50,12 +64,15 @@ CatAnimationQueueRef cat_animation_queue_init(CatAnimationQueueOptions options) 
                 "CatAnimationQueue needs a spritesheet and an animation in range");
   ALLOC_REF(CatAnimationQueueRef, queue);
   queue->looping = options.animation;
+  queue->choose_looping = options.choose_looping;
+  queue->context = options.context;
+  prv_choose_looping(queue);
 
   queue->cat_animation = cat_animation_init(CatAnimationOptions{
       .spritesheet = options.spritesheet,
       .x = options.x,
       .y = options.y,
-      .animation = options.animation,
+      .animation = queue->looping,
       .did_finish_loop = prv_did_finish_loop,
       .context = queue,
   });

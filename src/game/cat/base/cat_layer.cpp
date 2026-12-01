@@ -37,6 +37,8 @@ CatLayerRef cat_layer_init(CatLayerOptions options) {
       .x = (int16_t)(frame.x + (frame.width - cat.width) / 2),
       .y = (int16_t)(frame.y + (frame.height - cat.height) / 2),
       .animation = CAT_ANIMATION_IDLE,
+      .choose_looping = options.choose_looping,
+      .context = options.context,
   });
   GUARD_INIT(cat_layer->queue, cat_layer_deinit, cat_layer);
 

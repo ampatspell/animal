@@ -2,21 +2,24 @@
 
 #include "../../../base/device.h"
 #include "../../../base/runloop.h"
-#include "cat_frames.h"
+#include "cat_animation_queue.h"
 
 typedef struct CatLayer *CatLayerRef; // opaque: struct is only defined in cat_layer.cpp
 
 typedef struct {
   DeviceRef device; // draws on its display; must not be NULL and must outlive the layer
   DeviceRect frame; // where it draws, px; must fit the cat (128 x 128)
+  // Picks the animation to loop whenever nothing is queued (cat_animation_queue.h); may be NULL (then idle loops).
+  CatAnimationQueueLoopingHandler choose_looping;
+  void *context; // handed to choose_looping
 } CatLayerOptions;
 
 // The pet, in options.frame (the cat places it: the display below the stats). Owns the cat (cat_spritesheet.h), drawn
-// at 2x (128 x 128 px) centred in the frame, and plays CAT_ANIMATION_IDLE with it, looping (cat_animation_queue.h),
-// with other animations queued in between (cat_layer_play) or looped instead (cat_layer_loop), each starting only once
-// the one on screen has finished its loop. The cat covers only its own square: what's left of the frame around it isn't
-// drawn. cat_layer_init draws nothing; cat_layer_draw draws. Returns NULL if device is NULL, the cat doesn't fit in
-// frame or allocation fails.
+// at 2x (128 x 128 px) centred in the frame, and loops options.choose_looping's pick with it (or CAT_ANIMATION_IDLE;
+// cat_animation_queue.h), with other animations queued in between (cat_layer_play) or looped instead (cat_layer_loop),
+// each starting only once the one on screen has finished its loop. The cat covers only its own square: what's left of
+// the frame around it isn't drawn. cat_layer_init draws nothing; cat_layer_draw draws. Returns NULL if device is NULL,
+// the cat doesn't fit in frame or allocation fails.
 CatLayerRef cat_layer_init(CatLayerOptions options);
 
 // The area it draws in (options.frame), px. All 0 for NULL.

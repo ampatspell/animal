@@ -3,13 +3,14 @@
 #include "../../base/clock.h"
 #include "../../base/device.h"
 #include "../../base/runloop.h"
+#include "base/cat_frames.h"
 #include "base/cat_property.h"
 #include <stdint.h>
 
 typedef struct CatState *CatStateRef; // opaque: struct is only defined in cat_state.cpp
 
 // Each level moves by one every CAT_STATE_<LEVEL>_SECONDS of wall time (at 60, all the way takes 100 minutes): food,
-// water, fun and love go down, potty and sleep go up, the mess stays. Each starts at CAT_STATE_<LEVEL>_DEFAULT the
+// water, fun and love go down, potty and sleepiness go up, the mess stays. Each starts at CAT_STATE_<LEVEL>_DEFAULT the
 // first time and after a reset.
 
 // Food: CAT_PROPERTY_MAX_LEVEL (full) down to 0 (starving).
@@ -38,9 +39,19 @@ typedef struct CatState *CatStateRef; // opaque: struct is only defined in cat_s
 #define CAT_STATE_MESS_DEFAULT 0
 #define CAT_STATE_POOP_MESS 25 // mess added by each poop: four make it filthy
 
-// Sleep: 0 (rested) up to CAT_PROPERTY_MAX_LEVEL (exhausted).
-#define CAT_STATE_SLEEP_SECONDS 7
-#define CAT_STATE_SLEEP_DEFAULT 90
+// Sleepiness: 0 (rested) up to CAT_PROPERTY_MAX_LEVEL (exhausted).
+#define CAT_STATE_SLEEPINESS_SECONDS 7
+#define CAT_STATE_SLEEPINESS_DEFAULT 0
+
+// Mood thresholds (cat_state_get_mood), levels 0 to CAT_PROPERTY_MAX_LEVEL.
+#define CAT_STATE_MOOD_SLEEPY 80 // sleepiness at or above: sleeping
+#define CAT_STATE_MOOD_NEEDY 20  // food or water at or below: hungry / thirsty
+#define CAT_STATE_MOOD_MESSY 50  // mess at or above: pooped
+#define CAT_STATE_MOOD_LONELY 10 // love at or below: crying
+#define CAT_STATE_MOOD_SAD 30    // love at or below: sad
+#define CAT_STATE_MOOD_BORED 30  // fun at or below: bored
+#define CAT_STATE_MOOD_CONTENT                                                                                         \
+  70 // food, water, fun and love at or above, sleepiness at or below 100 - this, no mess: happy
 
 // What the state tells its owner; context is CatStateOptions.context. Any member may be NULL.
 typedef struct {
@@ -57,10 +68,10 @@ typedef struct {
   void *context;             // handed to every handler
 } CatStateOptions;
 
-// The pet's state: its food, water, fun, love, potty, mess and sleep, each a level 0 to CAT_PROPERTY_MAX_LEVEL that
-// moves with wall time (cat_property.h: counted through sleep and power-off, kept in flash): food, water, fun and love
-// run out, potty and sleepiness build up; a full potty makes a poop, which adds to the mess. Owned by the cat (cat.h).
-// Returns NULL if clock is NULL or allocation fails.
+// The pet's state: its food, water, fun, love, potty, mess and sleepiness, each a level 0 to CAT_PROPERTY_MAX_LEVEL
+// that moves with wall time (cat_property.h: counted through sleep and power-off, kept in flash): food, water, fun and
+// love run out, potty and sleepiness build up; a full potty makes a poop, which adds to the mess. Owned by the cat
+// (cat.h). Returns NULL if clock is NULL or allocation fails.
 CatStateRef cat_state_init(CatStateOptions options);
 
 // Debug: erases everything the levels keep in flash (cat_property_erase_all) and sets each back to its
@@ -76,7 +87,11 @@ CatPropertyRef cat_state_get_fun(CatStateRef cat_state);
 CatPropertyRef cat_state_get_love(CatStateRef cat_state);
 CatPropertyRef cat_state_get_potty(CatStateRef cat_state);
 CatPropertyRef cat_state_get_mess(CatStateRef cat_state);
-CatPropertyRef cat_state_get_sleep(CatStateRef cat_state);
+CatPropertyRef cat_state_get_sleepiness(CatStateRef cat_state);
+
+// The animation that shows how the cat feels, from her most pressing need down (thresholds above): sleeping, hungry,
+// thirsty, pooped, crying, sad, bored, happy when every need is well met, otherwise idle. CAT_ANIMATION_IDLE for NULL.
+CatAnimation cat_state_get_mood(CatStateRef cat_state);
 
 // Passed on from cat_update: on every loop while awake, also while the menu is shown. Passes it on to the levels
 // (about every 10 s they add the points of the time passed), then poops if the potty is full (calls did_poop). No-op

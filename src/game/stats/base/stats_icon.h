@@ -8,11 +8,11 @@
 
 // The icons the stats can show, one per cat level.
 typedef enum {
-  STATS_ICON_FOOD,  // a bowl of kibble
-  STATS_ICON_WATER, // a drop
-  STATS_ICON_FUN,   // a ball of yarn
-  STATS_ICON_LOVE,  // a heart
-  STATS_ICON_SLEEP, // "Zz"
+  STATS_ICON_FOOD,       // a bowl of kibble
+  STATS_ICON_WATER,      // a drop
+  STATS_ICON_FUN,        // a ball of yarn
+  STATS_ICON_LOVE,       // a heart
+  STATS_ICON_SLEEPINESS, // "Zz"
   STATS_ICON_COUNT,
 } StatsIcon;
 

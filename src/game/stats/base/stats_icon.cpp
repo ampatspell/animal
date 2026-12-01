@@ -74,7 +74,7 @@ static const char *const s_icons[STATS_ICON_COUNT][STATS_ICON_SIZE] = {
     ".......##.......",
     "................",
   },
-  { // STATS_ICON_SLEEP: "Zz"
+  { // STATS_ICON_SLEEPINESS: "Zz"
     "................",
     ".........######.",
     ".............#..",
