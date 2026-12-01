@@ -18,19 +18,51 @@ static void prv_menu_did_hide(void *context) {
   cat_mark_dirty(game->cat);
 }
 
-// From the menu's "wake up" item.
-static void prv_menu_did_select_wake_up(void *context) {
-  cat_wake_up(((GameRef)context)->cat);
+// From the menu: an action's item was selected.
+static void prv_menu_did_select(MenuAction action, void *context) {
+  CatRef cat = ((GameRef)context)->cat;
+  switch (action) {
+  case MENU_ACTION_WAKE_UP:
+    cat_wake_up(cat);
+    break;
+  case MENU_ACTION_FEED:
+    cat_feed(cat);
+    break;
+  case MENU_ACTION_WATER:
+    cat_give_water(cat);
+    break;
+  case MENU_ACTION_PLAY:
+    cat_play(cat);
+    break;
+  case MENU_ACTION_PET:
+    cat_pet(cat);
+    break;
+  case MENU_ACTION_CLEAN:
+    cat_clean(cat);
+    break;
+  case MENU_ACTION_RESET:
+    cat_reset(cat);
+    break;
+  default:
+    break;
+  }
 }
 
-// From the menu as it opens: "wake up" is only there while she's asleep.
-static bool prv_menu_can_wake_up(void *context) {
-  return cat_is_asleep(((GameRef)context)->cat);
-}
-
-// From the menu's "reset" item.
-static void prv_menu_did_select_reset(void *context) {
-  cat_reset(((GameRef)context)->cat);
+// From the menu as it opens: which actions are in it now.
+static bool prv_menu_can_select(MenuAction action, void *context) {
+  CatRef cat = ((GameRef)context)->cat;
+  switch (action) {
+  case MENU_ACTION_WAKE_UP:
+    return cat_is_asleep(cat);
+  case MENU_ACTION_FEED:
+  case MENU_ACTION_WATER:
+  case MENU_ACTION_PLAY:
+    return !cat_is_asleep(cat); // she can't eat, drink or play in her sleep
+  case MENU_ACTION_CLEAN:
+    return cat_has_mess(cat);
+  default:
+    return true;
+  }
 }
 
 GameRef game_init(GameOptions options) {
@@ -61,9 +93,8 @@ GameRef game_init(GameOptions options) {
       .handlers =
           MenuHandlers{
               .did_hide = prv_menu_did_hide,
-              .did_select_wake_up = prv_menu_did_select_wake_up,
-              .can_wake_up = prv_menu_can_wake_up,
-              .did_select_reset = prv_menu_did_select_reset,
+              .did_select = prv_menu_did_select,
+              .can_select = prv_menu_can_select,
           },
       .context = game,
   });

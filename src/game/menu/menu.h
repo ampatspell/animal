@@ -5,16 +5,26 @@
 
 typedef struct Menu *MenuRef; // opaque: struct is only defined in menu.cpp
 
+// What an item of the menu asks the game to do (all but "close menu", which the menu handles itself).
+typedef enum {
+  MENU_ACTION_WAKE_UP, // "wake her up": wake the cat early
+  MENU_ACTION_FEED,    // "feed": fill her food
+  MENU_ACTION_WATER,   // "give water": fill her water
+  MENU_ACTION_PLAY,    // "play with her": fill her fun
+  MENU_ACTION_PET,     // "pet her": fill her love
+  MENU_ACTION_CLEAN,   // "clean up": clear the mess
+  MENU_ACTION_RESET,   // "reset all" (debug): start the cat over
+  MENU_ACTION_COUNT,
+} MenuAction;
+
 // What the menu tells its owner; context is MenuOptions.context. Any member may be NULL.
 typedef struct {
   // The menu was hidden; its frame is cleared on the next menu_draw, so what was under it has to be drawn again.
   void (*did_hide)(void *context);
-  // "wake up" was selected: wake the cat if she's asleep. The menu hides right after (did_hide follows).
-  void (*did_select_wake_up)(void *context);
-  // Whether "wake up" is in the menu: asked every time the menu opens (true: she's asleep). NULL: always.
-  bool (*can_wake_up)(void *context);
-  // "reset" was selected (debug): start the cat over. The menu hides right after (did_hide follows).
-  void (*did_select_reset)(void *context);
+  // An action's item was selected; the menu hides right after (did_hide follows).
+  void (*did_select)(MenuAction action, void *context);
+  // Whether an action's item is in the menu: asked for each action every time the menu opens. NULL: all of them.
+  bool (*can_select)(MenuAction action, void *context);
 } MenuHandlers;
 
 typedef struct {
@@ -24,17 +34,18 @@ typedef struct {
 } MenuOptions;
 
 // The game's menu. Owns the menu layer (menu_layer.h), places it (a box over all but a 12 px margin of the display)
-// and gives it its items: "close menu", "wake up" (only while she's asleep: can_wake_up) and "reset". The layer reads
-// the dial: while hidden, pressing it shows the menu; while shown, rolling it moves the highlight and pressing selects
-// the highlighted item ("close menu" hides it and calls did_hide; "wake up" and "reset" call did_select_wake_up and
-// did_select_reset, then hide it). Starts hidden. menu_init draws nothing; menu_draw draws. Returns NULL if device is
-// NULL or allocation fails.
+// and gives it its items: one per MenuAction, in that order, each only while can_select says so, then "close menu".
+// While hidden, pressing the dial shows it; while shown, the layer reads the dial: rolling it moves the highlight
+// (scrolling when there are more items than fit) and pressing selects the highlighted item: an action calls did_select
+// and hides the menu, "close menu" or the top button just hides it (both call did_hide). Starts hidden. menu_init draws
+// nothing; menu_draw draws. Returns NULL if device is NULL or allocation fails.
 MenuRef menu_init(MenuOptions options);
 
 // Shown or hidden; false for NULL.
 bool menu_is_visible(MenuRef menu);
 
-// Call on every loop while awake, after the buttons were read: the layer handles the dial (may show or hide the menu).
+// Call on every loop while awake, after the buttons were read: opens the menu on a dial press, or while it's open lets
+// the layer handle the dial and the top button (may hide it).
 // Draws nothing. No-op for NULL.
 void menu_update(MenuRef menu);
 
