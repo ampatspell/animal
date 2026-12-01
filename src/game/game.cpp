@@ -81,12 +81,17 @@ void game_update(GameRef game) {
   cat_update(game->cat);
   menu_update(game->menu); // reads the dial: may show or hide the menu
 
-  menu_draw(game->menu); // first: hiding clears its frame before the layers under it redraw
-  if (menu_is_visible(game->menu)) {
-    return; // the layers under it stay covered
+  // One write transaction around all the drawing: the layers' own startWrite/endWrite nest inside it, so whatever they
+  // draw in this loop goes to the e-ink in a single refresh when it ends (none if nothing was drawn), and the cat
+  // appears together with the stats instead of a refresh later.
+  M5GFX *display = device_get_display(game->device);
+  display->startWrite();
+  menu_draw(game->menu);              // first: hiding clears its frame before the layers under it redraw
+  if (!menu_is_visible(game->menu)) { // otherwise the layers under it stay covered
+    stats_draw(game->stats);
+    cat_draw(game->cat);
   }
-  stats_draw(game->stats);
-  cat_draw(game->cat);
+  display->endWrite(); // refreshes the panel
 }
 
 void game_will_go_to_sleep(GameRef game, RunloopSleep reason) {
