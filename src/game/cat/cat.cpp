@@ -13,14 +13,8 @@ struct Cat {
 #define CAT_WAKE_UP_TIMES 1   // loops of the jumping animation when she wakes up
 #define CAT_WEATHER_CHANCE 4  // 1 in this many dial wake-ups she feels hot or cold (plays it once)
 #define CAT_EATING_TIMES 2    // loops of the eating animation after feeding
-#define CAT_EAT_THIRST 5      // water eating takes away: it makes her a bit thirsty
-#define CAT_EAT_POTTY 20      // potty eating adds: she needs to poop sooner
 #define CAT_DRINKING_TIMES 2  // loops of the drinking animation after giving water
-#define CAT_DRINK_POTTY 15    // potty drinking adds: she needs to poop sooner
 #define CAT_PLAYING_TIMES 3   // loops of the jumping animation after playing with her
-#define CAT_PLAY_SLEEPINESS 5 // sleepiness playing with her adds: it tires her
-#define CAT_PLAY_HUNGER 12    // food playing with her takes away: it makes her a bit hungry
-#define CAT_PLAY_THIRST 16    // water playing with her takes away: it makes her a bit thirsty
 #define CAT_PLAY_HOT_CHANCE 3 // 1 in this many plays she's hot afterwards (plays hot once after jumping)
 #define CAT_PURRING_TIMES 3   // loops of the purring animation after petting
 #define CAT_CLEANED_TIMES 3   // loops of the happy animation after cleaning up
@@ -103,71 +97,57 @@ bool cat_wake_up(CatRef cat) {
 }
 
 bool cat_has_mess(CatRef cat) {
-  return cat && cat_property_get_level(cat_state_get_mess(cat->cat_state)) > 0;
+  return cat && cat_state_get_level(cat->cat_state, CAT_STATE_MESS) > 0;
 }
 
-// Sets property to level, logs the care and queues animation `times` times.
-static void prv_care(CatRef cat, const char *what, CatPropertyRef property, uint8_t level, CatAnimation animation,
-                     uint8_t times) {
-  if (!cat) {
-    return;
-  }
+// The state did the care (changed the levels): logs it and queues animation `times` times.
+static void prv_show_care(CatRef cat, const char *what, CatAnimation animation, uint8_t times) {
   LOG_INFO("Cat %s", what);
-  cat_property_set_level(property, level);
   cat_layer_play(cat->cat_layer, animation, times);
-}
-
-// Moves property's level by delta, kept within 0 to CAT_PROPERTY_MAX_LEVEL.
-static void prv_adjust(CatPropertyRef property, int16_t delta) {
-  int16_t level = (int16_t)cat_property_get_level(property) + delta;
-  cat_property_set_level(property, (uint8_t)CLAMP(level, 0, CAT_PROPERTY_MAX_LEVEL));
 }
 
 void cat_feed(CatRef cat) {
   if (!cat) {
     return;
   }
-  prv_care(cat, "fed", cat_state_get_food(cat->cat_state), CAT_PROPERTY_MAX_LEVEL, CAT_ANIMATION_EATING,
-           CAT_EATING_TIMES);
-  prv_adjust(cat_state_get_water(cat->cat_state), -CAT_EAT_THIRST);
-  prv_adjust(cat_state_get_potty(cat->cat_state), CAT_EAT_POTTY); // if that fills it, she poops on the next update
+  cat_state_feed(cat->cat_state);
+  prv_show_care(cat, "fed", CAT_ANIMATION_EATING, CAT_EATING_TIMES);
 }
 
 void cat_give_water(CatRef cat) {
   if (!cat) {
     return;
   }
-  prv_care(cat, "given water", cat_state_get_water(cat->cat_state), CAT_PROPERTY_MAX_LEVEL, CAT_ANIMATION_DRINKING,
-           CAT_DRINKING_TIMES);
-  prv_adjust(cat_state_get_potty(cat->cat_state), CAT_DRINK_POTTY); // if that fills it, she poops on the next update
+  cat_state_give_water(cat->cat_state);
+  prv_show_care(cat, "given water", CAT_ANIMATION_DRINKING, CAT_DRINKING_TIMES);
 }
 
 void cat_play(CatRef cat) {
   if (!cat) {
     return;
   }
-  prv_care(cat, "played with", cat_state_get_fun(cat->cat_state), CAT_PROPERTY_MAX_LEVEL, CAT_ANIMATION_JUMPING,
-           CAT_PLAYING_TIMES);
+  cat_state_play(cat->cat_state);
+  prv_show_care(cat, "played with", CAT_ANIMATION_JUMPING, CAT_PLAYING_TIMES);
   if (esp_random() % CAT_PLAY_HOT_CHANCE == 0) {
     LOG_INFO("Cat is hot after playing");
     cat_layer_play(cat->cat_layer, CAT_ANIMATION_HOT, 1); // queued after the jumping
   }
-  prv_adjust(cat_state_get_food(cat->cat_state), -CAT_PLAY_HUNGER);
-  prv_adjust(cat_state_get_water(cat->cat_state), -CAT_PLAY_THIRST);
-  CatPropertyRef sleepiness = cat_state_get_sleepiness(cat->cat_state);
-  if (!cat_property_is_counting_down(sleepiness)) { // tires her only while she's awake
-    prv_adjust(sleepiness, CAT_PLAY_SLEEPINESS);
-  }
 }
 
 void cat_pet(CatRef cat) {
-  prv_care(cat, "petted", cat_state_get_love(cat ? cat->cat_state : NULL), CAT_PROPERTY_MAX_LEVEL,
-           CAT_ANIMATION_PURRING, CAT_PURRING_TIMES);
+  if (!cat) {
+    return;
+  }
+  cat_state_pet(cat->cat_state);
+  prv_show_care(cat, "petted", CAT_ANIMATION_PURRING, CAT_PURRING_TIMES);
 }
 
 void cat_clean(CatRef cat) {
-  prv_care(cat, "cleaned up after", cat_state_get_mess(cat ? cat->cat_state : NULL), 0, CAT_ANIMATION_HAPPY,
-           CAT_CLEANED_TIMES);
+  if (!cat) {
+    return;
+  }
+  cat_state_clean(cat->cat_state);
+  prv_show_care(cat, "cleaned up after", CAT_ANIMATION_HAPPY, CAT_CLEANED_TIMES);
 }
 
 void cat_update(CatRef cat) {

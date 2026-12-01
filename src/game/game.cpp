@@ -4,6 +4,15 @@
 #include "menu/menu.h"
 #include "stats/stats.h"
 
+// The cat's levels the stats show, left to right.
+static const struct {
+  StatsIcon icon;
+  CatStateLevel level;
+} s_stats[] = {
+    {STATS_ICON_FOOD, CAT_STATE_FOOD}, {STATS_ICON_WATER, CAT_STATE_WATER},           {STATS_ICON_FUN, CAT_STATE_FUN},
+    {STATS_ICON_LOVE, CAT_STATE_LOVE}, {STATS_ICON_SLEEPINESS, CAT_STATE_SLEEPINESS},
+};
+
 struct Game {
   DeviceRef device;
   StatsRef stats; // owned by the game
@@ -81,12 +90,10 @@ GameRef game_init(GameOptions options) {
   GUARD_INIT(game->cat, game_deinit, game);
 
   CatStateRef cat_state = cat_get_state(game->cat);
-  GUARD_INIT(stats_add_property(game->stats, STATS_ICON_FOOD, cat_state_get_food(cat_state)), game_deinit, game);
-  GUARD_INIT(stats_add_property(game->stats, STATS_ICON_WATER, cat_state_get_water(cat_state)), game_deinit, game);
-  GUARD_INIT(stats_add_property(game->stats, STATS_ICON_FUN, cat_state_get_fun(cat_state)), game_deinit, game);
-  GUARD_INIT(stats_add_property(game->stats, STATS_ICON_LOVE, cat_state_get_love(cat_state)), game_deinit, game);
-  GUARD_INIT(stats_add_property(game->stats, STATS_ICON_SLEEPINESS, cat_state_get_sleepiness(cat_state)), game_deinit,
-             game);
+  for (uint8_t i = 0; i < sizeof(s_stats) / sizeof(s_stats[0]); i++) {
+    CatPropertyRef property = cat_state_get_property(cat_state, s_stats[i].level);
+    GUARD_INIT(stats_add_property(game->stats, s_stats[i].icon, property), game_deinit, game);
+  }
 
   game->menu = menu_init(MenuOptions{
       .device = options.device,

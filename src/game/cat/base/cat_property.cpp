@@ -182,6 +182,14 @@ void cat_property_set_level(CatPropertyRef cat_property, uint8_t level) {
   prv_apply(cat_property, cat_property->seconds, MIN(level, CAT_PROPERTY_MAX_LEVEL), cat_property->counting_down);
 }
 
+void cat_property_adjust(CatPropertyRef cat_property, int16_t delta) {
+  if (!cat_property) {
+    return;
+  }
+  int16_t level = (int16_t)cat_property->level + delta;
+  cat_property_set_level(cat_property, (uint8_t)CLAMP(level, 0, CAT_PROPERTY_MAX_LEVEL));
+}
+
 void cat_property_reset(CatPropertyRef cat_property) {
   if (!cat_property) {
     return;

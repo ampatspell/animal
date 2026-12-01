@@ -35,15 +35,13 @@ bool cat_wake_up(CatRef cat);
 // There's a mess to clean up (the mess level is above 0); false for NULL.
 bool cat_has_mess(CatRef cat);
 
-// Care: each fills a level to CAT_PROPERTY_MAX_LEVEL (or empties the mess) and queues the matching animation, which
-// plays once the one on screen finishes its loop. No-op for NULL.
-void cat_feed(CatRef cat);       // food full, eating, she gets a bit thirsty and needs to poop sooner
-void cat_give_water(CatRef cat); // water full, drinking, and she needs to poop sooner
-// fun full, jumping (then now and then hot once), and she gets a bit hungrier, thirstier and sleepier (if that fills
-// it, she falls asleep)
-void cat_play(CatRef cat);
-void cat_pet(CatRef cat);   // love full, purring
-void cat_clean(CatRef cat); // mess gone, happy
+// Care: each changes her levels (cat_state_feed, ...: the rules and amounts are in cat_state.h) and queues the matching
+// animation, which plays once the one on screen finishes its loop. No-op for NULL.
+void cat_feed(CatRef cat);       // eating
+void cat_give_water(CatRef cat); // drinking
+void cat_play(CatRef cat);       // jumping, then now and then hot once
+void cat_pet(CatRef cat);        // purring
+void cat_clean(CatRef cat);      // happy
 
 // Call on every loop while awake, also while the menu covers it: updates its state (cat_state.h). Draws nothing. No-op
 // for NULL.

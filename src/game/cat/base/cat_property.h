@@ -72,6 +72,10 @@ bool cat_property_set_counting_down(CatPropertyRef cat_property, bool counting_d
 // did_change. No-op if unchanged, and for NULL.
 void cat_property_set_level(CatPropertyRef cat_property, uint8_t level);
 
+// Moves the level by delta (negative: down), kept within 0 to CAT_PROPERTY_MAX_LEVEL (cat_property_set_level). No-op
+// for NULL.
+void cat_property_adjust(CatPropertyRef cat_property, int16_t delta);
+
 // Back to the start: options.default_level, going up, counting from now, nothing saved (doesn't touch flash: see
 // cat_property_erase_all). Calls did_change if the level or the way changed. No-op for NULL.
 void cat_property_reset(CatPropertyRef cat_property);
