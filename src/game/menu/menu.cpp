@@ -121,8 +121,9 @@ void menu_update(MenuRef menu) {
     return;
   }
   if (!menu->visible) {
-    if (device_get_buttons(menu->device)->press->wasPressed()) {
-      prv_set_visible(menu, true); // opens; this press doesn't also select (the layer reads the dial next loop)
+    const DeviceButtons *buttons = device_get_buttons(menu->device);
+    if (buttons->press->wasPressed() || buttons->up->wasPressed() || buttons->down->wasPressed()) {
+      prv_set_visible(menu, true); // opens; this press or roll doesn't also select or move (the layer reads the next)
     }
     return;
   }
