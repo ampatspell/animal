@@ -71,6 +71,20 @@ void cat_state_set_sleep_level(CatStateRef cat_state, uint8_t level) {
   cat_property_set_level(cat_state->sleep, level);
 }
 
+CatPropertyRef cat_state_get_hungry(CatStateRef cat_state) {
+  if (!cat_state) {
+    return NULL;
+  }
+  return cat_state->hungry;
+}
+
+CatPropertyRef cat_state_get_sleep(CatStateRef cat_state) {
+  if (!cat_state) {
+    return NULL;
+  }
+  return cat_state->sleep;
+}
+
 void cat_state_update(CatStateRef cat_state) {
   if (!cat_state) {
     return;

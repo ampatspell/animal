@@ -32,6 +32,13 @@ CatRef cat_init(CatOptions options) {
   return cat;
 }
 
+CatStateRef cat_get_state(CatRef cat) {
+  if (!cat) {
+    return NULL;
+  }
+  return cat->cat_state;
+}
+
 void cat_update(CatRef cat) {
   if (!cat) {
     return;

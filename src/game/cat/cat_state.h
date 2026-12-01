@@ -42,6 +42,11 @@ uint8_t cat_state_get_sleep_level(CatStateRef cat_state);
 // did_change. No-op if unchanged, and for NULL.
 void cat_state_set_sleep_level(CatStateRef cat_state, uint8_t level);
 
+// The levels themselves, e.g. for showing them (stats_item.h); owned by the state, valid until cat_state_deinit. NULL
+// for NULL.
+CatPropertyRef cat_state_get_hungry(CatStateRef cat_state);
+CatPropertyRef cat_state_get_sleep(CatStateRef cat_state);
+
 // Passed on from cat_update: on every loop while awake, also while the menu is shown. Passes it on to the levels
 // (about every 10 s they add the points of the minutes passed). No-op for NULL.
 void cat_state_update(CatStateRef cat_state);

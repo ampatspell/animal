@@ -2,6 +2,7 @@
 
 #include "../../base/device.h"
 #include "../../base/runloop.h"
+#include "cat_state.h"
 
 typedef struct Cat *CatRef; // opaque: struct is only defined in cat.cpp
 
@@ -14,6 +15,9 @@ typedef struct {
 // stats, the cat centred in it. cat_init draws nothing; cat_draw draws. Returns NULL if device is NULL, stats_height
 // leaves no room or allocation fails.
 CatRef cat_init(CatOptions options);
+
+// Its state (cat_state.h); owned by the cat, valid until cat_deinit. NULL for NULL.
+CatStateRef cat_get_state(CatRef cat);
 
 // Call on every loop while awake, also while the menu covers it: updates its state (cat_state.h). Draws nothing. No-op
 // for NULL.

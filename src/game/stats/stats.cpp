@@ -22,6 +22,14 @@ StatsRef stats_init(StatsOptions options) {
   return stats;
 }
 
+bool stats_add_property(StatsRef stats, const char *title, CatPropertyRef property) {
+  if (!stats) {
+    return false;
+  }
+  StatsItemRef item = stats_item_init(StatsItemOptions{.title = title, .property = property});
+  return item && stats_layer_add_item(stats->stats_layer, item);
+}
+
 uint16_t stats_get_height(StatsRef stats) {
   if (!stats) {
     return 0;
