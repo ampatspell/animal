@@ -29,23 +29,23 @@ static void prv_property_did_change(CatPropertyRef cat_property, void *context) 
 
 // What prv_property_init needs for one level.
 typedef struct {
-  CatStateRef cat_state;          // the owner; its did_change is called when the level changes
-  ClockRef clock;                 // wall time for counting
-  const char *key;                // name in the log and in flash (CatPropertyOptions.key)
-  uint32_t seconds;               // seconds of wall time per point
-  uint8_t default_level;          // the level with nothing saved and after a reset
-  CatPropertyDirection direction; // which way time moves it
-  uint32_t down_seconds;          // a cycle's seconds per point on the way down
+  CatStateRef cat_state; // the owner; its did_change is called when the level changes
+  ClockRef clock;        // wall time for counting
+  const char *key;       // name in the log and in flash (CatPropertyOptions.key)
+  uint32_t seconds;      // seconds of wall time per point
+  uint8_t default_level; // the level with nothing saved and after a reset
+  CatPropertyStep step;  // how time moves it (cat_property.h); NULL: it doesn't
+  uint32_t down_seconds; // seconds per point while going down; 0: same as seconds
 } CatStatePropertyOptions;
 
 static CatPropertyRef prv_property_init(CatStatePropertyOptions options) {
   return cat_property_init(CatPropertyOptions{
       .clock = options.clock,
       .key = options.key,
+      .step = options.step,
       .seconds = options.seconds,
       .down_seconds = options.down_seconds,
       .default_level = options.default_level,
-      .direction = options.direction,
       .did_change = prv_property_did_change,
       .context = options.cat_state,
   });
@@ -83,7 +83,7 @@ CatStateRef cat_state_init(CatStateOptions options) {
       .key = "food",
       .seconds = CAT_STATE_FOOD_SECONDS,
       .default_level = CAT_STATE_FOOD_DEFAULT,
-      .direction = CAT_PROPERTY_COUNT_DOWN,
+      .step = cat_property_step_down,
   });
   GUARD_INIT(cat_state->properties[CAT_STATE_FOOD], cat_state_deinit, cat_state);
 
@@ -93,7 +93,7 @@ CatStateRef cat_state_init(CatStateOptions options) {
       .key = "water",
       .seconds = CAT_STATE_WATER_SECONDS,
       .default_level = CAT_STATE_WATER_DEFAULT,
-      .direction = CAT_PROPERTY_COUNT_DOWN,
+      .step = cat_property_step_down,
   });
   GUARD_INIT(cat_state->properties[CAT_STATE_WATER], cat_state_deinit, cat_state);
 
@@ -103,7 +103,7 @@ CatStateRef cat_state_init(CatStateOptions options) {
       .key = "fun",
       .seconds = CAT_STATE_FUN_SECONDS,
       .default_level = CAT_STATE_FUN_DEFAULT,
-      .direction = CAT_PROPERTY_COUNT_DOWN,
+      .step = cat_property_step_down,
   });
   GUARD_INIT(cat_state->properties[CAT_STATE_FUN], cat_state_deinit, cat_state);
 
@@ -113,7 +113,7 @@ CatStateRef cat_state_init(CatStateOptions options) {
       .key = "love",
       .seconds = CAT_STATE_LOVE_SECONDS,
       .default_level = CAT_STATE_LOVE_DEFAULT,
-      .direction = CAT_PROPERTY_COUNT_DOWN,
+      .step = cat_property_step_down,
   });
   GUARD_INIT(cat_state->properties[CAT_STATE_LOVE], cat_state_deinit, cat_state);
 
@@ -123,7 +123,7 @@ CatStateRef cat_state_init(CatStateOptions options) {
       .key = "sleepiness",
       .seconds = CAT_STATE_SLEEPINESS_SECONDS,
       .default_level = CAT_STATE_SLEEPINESS_DEFAULT,
-      .direction = CAT_PROPERTY_CYCLE,
+      .step = cat_property_step_cycle,
       .down_seconds = CAT_STATE_SLEEPINESS_RECOVER_SECONDS,
   });
   GUARD_INIT(cat_state->properties[CAT_STATE_SLEEPINESS], cat_state_deinit, cat_state);
@@ -134,7 +134,7 @@ CatStateRef cat_state_init(CatStateOptions options) {
       .key = "potty",
       .seconds = CAT_STATE_POTTY_SECONDS,
       .default_level = CAT_STATE_POTTY_DEFAULT,
-      .direction = CAT_PROPERTY_COUNT_UP,
+      .step = cat_property_step_up,
   });
   GUARD_INIT(cat_state->properties[CAT_STATE_POTTY], cat_state_deinit, cat_state);
 
@@ -143,7 +143,6 @@ CatStateRef cat_state_init(CatStateOptions options) {
       .clock = options.clock,
       .key = "mess",
       .default_level = CAT_STATE_MESS_DEFAULT,
-      .direction = CAT_PROPERTY_FIXED,
   });
   GUARD_INIT(cat_state->properties[CAT_STATE_MESS], cat_state_deinit, cat_state);
 

@@ -34,12 +34,12 @@ typedef struct CatState *CatStateRef; // opaque: struct is only defined in cat_s
 #define CAT_STATE_POTTY_SECONDS 4
 #define CAT_STATE_POTTY_DEFAULT 0
 
-// Mess: 0 (clean) up to CAT_PROPERTY_MAX_LEVEL (filthy). Doesn't move with time (CAT_PROPERTY_FIXED): only pooping
+// Mess: 0 (clean) up to CAT_PROPERTY_MAX_LEVEL (filthy). Doesn't move with time (no step): only pooping
 // raises it, and cleaning (set it to 0) lowers it.
 #define CAT_STATE_MESS_DEFAULT 0
 #define CAT_STATE_POOP_MESS 25 // mess added by each poop: four make it filthy
 
-// Sleepiness: a cycle (CAT_PROPERTY_CYCLE). Awake, it goes up from 0 (rested) one point every
+// Sleepiness: a cycle (cat_property_step_cycle). Awake, it goes up from 0 (rested) one point every
 // CAT_STATE_SLEEPINESS_SECONDS; at CAT_PROPERTY_MAX_LEVEL (exhausted) she falls asleep, and it goes down one point
 // every CAT_STATE_SLEEPINESS_RECOVER_SECONDS; at 0 she wakes up and it goes up again (cat_state_is_asleep). At 576 and
 // 288 she's awake about 16 hours and asleep about 8.
