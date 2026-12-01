@@ -20,4 +20,7 @@ DeviceRect stats_layer_get_frame(StatsLayerRef stats_layer);
 // Call on every loop while awake: draws the layer if it isn't on screen yet. No-op for NULL.
 void stats_layer_update(StatsLayerRef stats_layer);
 
+// The layer has to be drawn again (something drew over it): the next stats_layer_update draws it. No-op for NULL.
+void stats_layer_mark_dirty(StatsLayerRef stats_layer);
+
 void stats_layer_deinit(StatsLayerRef stats_layer);

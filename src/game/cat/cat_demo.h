@@ -26,4 +26,8 @@ CatDemoRef cat_demo_init(CatDemoOptions options);
 // and draws when the frame changes. No-op for NULL.
 void cat_demo_update(CatDemoRef cat_demo);
 
+// The cat has to be drawn again (something drew over it): the next cat_demo_update draws the current frame. No-op for
+// NULL.
+void cat_demo_mark_dirty(CatDemoRef cat_demo);
+
 void cat_demo_deinit(CatDemoRef cat_demo);

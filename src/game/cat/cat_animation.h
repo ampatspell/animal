@@ -52,6 +52,10 @@ void cat_animation_stop(CatAnimationRef cat_animation);
 // Back to the first frame (the next update draws it if started). No-op for NULL.
 void cat_animation_rewind(CatAnimationRef cat_animation);
 
+// The current frame has to be drawn again (something drew over it): the next update draws it, if started, and gives it
+// a whole 400 ms. No-op for NULL.
+void cat_animation_mark_dirty(CatAnimationRef cat_animation);
+
 // Started and not stopped since; false for NULL.
 bool cat_animation_is_playing(CatAnimationRef cat_animation);
 

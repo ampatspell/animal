@@ -105,6 +105,13 @@ void cat_animation_rewind(CatAnimationRef cat_animation) {
   cat_animation->needs_render = true;
 }
 
+void cat_animation_mark_dirty(CatAnimationRef cat_animation) {
+  if (!cat_animation) {
+    return;
+  }
+  cat_animation->needs_render = true;
+}
+
 bool cat_animation_is_playing(CatAnimationRef cat_animation) {
   return cat_animation && cat_animation->playing;
 }

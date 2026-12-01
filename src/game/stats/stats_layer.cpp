@@ -48,6 +48,13 @@ void stats_layer_update(StatsLayerRef stats_layer) {
   stats_layer->needs_render = false;
 }
 
+void stats_layer_mark_dirty(StatsLayerRef stats_layer) {
+  if (!stats_layer) {
+    return;
+  }
+  stats_layer->needs_render = true;
+}
+
 void stats_layer_deinit(StatsLayerRef stats_layer) {
   if (!stats_layer) {
     return;

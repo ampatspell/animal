@@ -46,9 +46,20 @@ void game_update(GameRef game) {
   if (!game) {
     return;
   }
+  if (device_get_buttons(game->device)->press->wasPressed()) {
+    bool visible = !menu_layer_is_visible(game->menu_layer);
+    menu_layer_set_visible(game->menu_layer, visible);
+    if (!visible) { // the menu clears its frame; what was under it is drawn again
+      stats_layer_mark_dirty(game->stats_layer);
+      cat_layer_mark_dirty(game->cat_layer);
+    }
+  }
+  menu_layer_update(game->menu_layer); // first: hiding clears its frame before the layers under it redraw
+  if (menu_layer_is_visible(game->menu_layer)) {
+    return; // the layers under it stay covered
+  }
   stats_layer_update(game->stats_layer);
   cat_layer_update(game->cat_layer);
-  menu_layer_update(game->menu_layer);
 }
 
 void game_will_go_to_sleep(GameRef game, RunloopSleep reason) {

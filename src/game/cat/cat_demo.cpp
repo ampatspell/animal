@@ -76,6 +76,13 @@ void cat_demo_update(CatDemoRef cat_demo) {
   cat_animation_update(cat_demo->cat_animation); // draws the frame when due; calls prv_did_finish_loop after each loop
 }
 
+void cat_demo_mark_dirty(CatDemoRef cat_demo) {
+  if (!cat_demo) {
+    return;
+  }
+  cat_animation_mark_dirty(cat_demo->cat_animation);
+}
+
 void cat_demo_deinit(CatDemoRef cat_demo) {
   if (!cat_demo) {
     return;
