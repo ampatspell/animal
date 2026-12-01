@@ -8,13 +8,25 @@ struct Cat {
   CatLayerRef cat_layer; // owned by the cat
 };
 
+#define CAT_POOPING_TIMES 2 // loops of the pooping animation when the cat poops
+
+// From the state: the potty got full and the cat pooped.
+static void prv_state_did_poop(CatStateRef cat_state, void *context) {
+  CatRef cat = (CatRef)context;
+  cat_layer_play(cat->cat_layer, CAT_ANIMATION_POOPING, CAT_POOPING_TIMES);
+}
+
 CatRef cat_init(CatOptions options) {
   GUARD_OPTIONS(options.device, "Cat needs a device");
   DeviceSize display = device_get_display_size(options.device);
   GUARD_OPTIONS(options.stats_height < display.height, "Cat: stats_height %d leaves no room", options.stats_height);
   ALLOC_REF(CatRef, cat);
 
-  cat->cat_state = cat_state_init(CatStateOptions{.clock = device_get_clock(options.device)});
+  cat->cat_state = cat_state_init(CatStateOptions{
+      .clock = device_get_clock(options.device),
+      .handlers = CatStateHandlers{.did_poop = prv_state_did_poop},
+      .context = cat,
+  });
   GUARD_INIT(cat->cat_state, cat_deinit, cat);
 
   cat->cat_layer = cat_layer_init(CatLayerOptions{

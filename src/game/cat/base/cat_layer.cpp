@@ -1,6 +1,6 @@
 #include "cat_layer.h"
 #include "../../../base/util.h"
-#include "cat_animation.h"
+#include "cat_animation_queue.h"
 #include "cat_spritesheet.h"
 
 #define CAT_LAYER_SCALE 2 // the cat is drawn at 2x: 128 x 128 px
@@ -9,7 +9,7 @@ struct CatLayer {
   DeviceRef device;
   DeviceRect frame;
   CatSpritesheetRef spritesheet; // draws the cat at 2x; owned by the layer
-  CatAnimationRef cat_animation; // plays it; owned by the layer
+  CatAnimationQueueRef queue;    // plays it; owned by the layer
 };
 
 CatLayerRef cat_layer_init(CatLayerOptions options) {
@@ -32,14 +32,15 @@ CatLayerRef cat_layer_init(CatLayerOptions options) {
   }
   cat_layer->frame = frame;
 
-  cat_layer->cat_animation = cat_animation_init(CatAnimationOptions{
+  cat_layer->queue = cat_animation_queue_init(CatAnimationQueueOptions{
       .spritesheet = cat_layer->spritesheet,
       .x = (int16_t)(frame.x + (frame.width - cat.width) / 2),
       .y = (int16_t)(frame.y + (frame.height - cat.height) / 2),
       .animation = CAT_ANIMATION_IDLE,
   });
-  GUARD_INIT(cat_layer->cat_animation, cat_layer_deinit, cat_layer);
-  cat_animation_start(cat_layer->cat_animation); // the first cat_layer_draw draws
+  GUARD_INIT(cat_layer->queue, cat_layer_deinit, cat_layer);
+
+  cat_animation_queue_start(cat_layer->queue); // the first cat_layer_draw draws
 
   return cat_layer;
 }
@@ -55,14 +56,28 @@ void cat_layer_draw(CatLayerRef cat_layer) {
   if (!cat_layer) {
     return;
   }
-  cat_animation_update(cat_layer->cat_animation);
+  cat_animation_queue_update(cat_layer->queue);
+}
+
+bool cat_layer_play(CatLayerRef cat_layer, CatAnimation animation, uint8_t times) {
+  if (!cat_layer) {
+    return false;
+  }
+  return cat_animation_queue_play(cat_layer->queue, animation, times);
+}
+
+void cat_layer_loop(CatLayerRef cat_layer, CatAnimation animation) {
+  if (!cat_layer) {
+    return;
+  }
+  cat_animation_queue_loop(cat_layer->queue, animation);
 }
 
 void cat_layer_mark_dirty(CatLayerRef cat_layer) {
   if (!cat_layer) {
     return;
   }
-  cat_animation_mark_dirty(cat_layer->cat_animation);
+  cat_animation_queue_mark_dirty(cat_layer->queue);
 }
 
 void cat_layer_did_woke_up(CatLayerRef cat_layer, DeviceWake wake) {
@@ -81,7 +96,7 @@ void cat_layer_deinit(CatLayerRef cat_layer) {
   if (!cat_layer) {
     return;
   }
-  cat_animation_deinit(cat_layer->cat_animation);
+  cat_animation_queue_deinit(cat_layer->queue);
   cat_spritesheet_deinit(cat_layer->spritesheet);
   free(cat_layer);
 }
