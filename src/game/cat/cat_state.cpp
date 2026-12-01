@@ -267,9 +267,6 @@ CatAnimation cat_state_get_mood(CatStateRef cat_state) {
   if (cat_property_is_counting_down(cat_state->properties[CAT_STATE_SLEEPINESS])) {
     return CAT_ANIMATION_SLEEPING;
   }
-  if (sleepiness >= CAT_STATE_MOOD_SLEEPY) {
-    return CAT_ANIMATION_COLD; // sleepy: curled up and shivery, about to drop off
-  }
   if (food <= CAT_STATE_MOOD_NEEDY) {
     return CAT_ANIMATION_HUNGRY;
   }
@@ -287,6 +284,9 @@ CatAnimation cat_state_get_mood(CatStateRef cat_state) {
   }
   if (fun <= CAT_STATE_MOOD_BORED) {
     return CAT_ANIMATION_BORED;
+  }
+  if (sleepiness >= CAT_STATE_MOOD_SLEEPY) {
+    return CAT_ANIMATION_SLEEPY; // drowsy and a bit shivery, about to drop off
   }
   if (food >= CAT_STATE_MOOD_CONTENT && water >= CAT_STATE_MOOD_CONTENT && fun >= CAT_STATE_MOOD_CONTENT &&
       love >= CAT_STATE_MOOD_CONTENT && sleepiness <= CAT_PROPERTY_MAX_LEVEL - CAT_STATE_MOOD_CONTENT) {

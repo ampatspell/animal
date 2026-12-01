@@ -660,10 +660,27 @@ def cold(f):
     return c
 
 
+def sleepy(f):
+    """cold without the scarf and the snowflakes: drowsy and a bit shivery, about to drop off."""
+    c = Cat()
+    with c.moved(dx=[-1, 1, -1, 1, 0][f]):
+        sit(c, breathe=-1.5)
+        c.tail([(44, 58), (34, 60), (22, 59.5)], tip=0.15)
+        head(c, hy=29, eyes="squeeze", mouth="chatter" if f % 2 == 0 else "chatter2", ears="down", brows="sad")
+    if f % 2 == 0:
+        c.stamp(10, 50, SHIVER)
+        c.stamp(54, 50, mirror(SHIVER))
+    else:
+        c.stamp(13, 50, SHIVER)
+        c.stamp(51, 50, mirror(SHIVER))
+    return c
+
+
 STATES = [
     ("idle", idle), ("happy", happy), ("purring", purring), ("sad", sad), ("crying", crying), ("bored", bored),
     ("sleeping", sleeping), ("hungry", hungry), ("eating", eating), ("thirsty", thirsty), ("drinking", drinking),
     ("pooping", pooping), ("pooped", pooped), ("jumping", jumping), ("wet", wet), ("hot", hot), ("cold", cold),
+    ("sleepy", sleepy),
 ]
 
 

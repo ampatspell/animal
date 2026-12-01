@@ -9,32 +9,26 @@ struct Cat {
   CatLayerRef cat_layer; // owned by the cat
 };
 
-#define CAT_POOPING_TIMES 2     // loops of the pooping animation when the cat poops
-#define CAT_WAKE_UP_TIMES 1     // loops of the jumping animation when she wakes up
-#define CAT_FALL_ASLEEP_TIMES 1 // loops of the happy animation when she falls asleep
-#define CAT_WEATHER_CHANCE 4    // 1 in this many dial wake-ups she feels hot or cold (plays it once)
-#define CAT_EATING_TIMES 2      // loops of the eating animation after feeding
-#define CAT_EAT_THIRST 5        // water eating takes away: it makes her a bit thirsty
-#define CAT_EAT_POTTY 20        // potty eating adds: she needs to poop sooner
-#define CAT_DRINKING_TIMES 2    // loops of the drinking animation after giving water
-#define CAT_DRINK_POTTY 15      // potty drinking adds: she needs to poop sooner
-#define CAT_PLAYING_TIMES 3     // loops of the jumping animation after playing with her
-#define CAT_PLAY_SLEEPINESS 5   // sleepiness playing with her adds: it tires her
-#define CAT_PLAY_HUNGER 12      // food playing with her takes away: it makes her a bit hungry
-#define CAT_PLAY_THIRST 16      // water playing with her takes away: it makes her a bit thirsty
-#define CAT_PURRING_TIMES 3     // loops of the purring animation after petting
-#define CAT_CLEANED_TIMES 3     // loops of the happy animation after cleaning up
+#define CAT_POOPING_TIMES 2   // loops of the pooping animation when the cat poops
+#define CAT_WAKE_UP_TIMES 1   // loops of the jumping animation when she wakes up
+#define CAT_WEATHER_CHANCE 4  // 1 in this many dial wake-ups she feels hot or cold (plays it once)
+#define CAT_EATING_TIMES 2    // loops of the eating animation after feeding
+#define CAT_EAT_THIRST 5      // water eating takes away: it makes her a bit thirsty
+#define CAT_EAT_POTTY 20      // potty eating adds: she needs to poop sooner
+#define CAT_DRINKING_TIMES 2  // loops of the drinking animation after giving water
+#define CAT_DRINK_POTTY 15    // potty drinking adds: she needs to poop sooner
+#define CAT_PLAYING_TIMES 3   // loops of the jumping animation after playing with her
+#define CAT_PLAY_SLEEPINESS 5 // sleepiness playing with her adds: it tires her
+#define CAT_PLAY_HUNGER 12    // food playing with her takes away: it makes her a bit hungry
+#define CAT_PLAY_THIRST 16    // water playing with her takes away: it makes her a bit thirsty
+#define CAT_PLAY_HOT_CHANCE 3 // 1 in this many plays she's hot afterwards (plays hot once after jumping)
+#define CAT_PURRING_TIMES 3   // loops of the purring animation after petting
+#define CAT_CLEANED_TIMES 3   // loops of the happy animation after cleaning up
 
 // From the state: the potty got full and the cat pooped.
 static void prv_state_did_poop(CatStateRef cat_state, void *context) {
   CatRef cat = (CatRef)context;
   cat_layer_play(cat->cat_layer, CAT_ANIMATION_POOPING, CAT_POOPING_TIMES);
-}
-
-// From the state: she fell asleep.
-static void prv_state_did_fall_asleep(CatStateRef cat_state, void *context) {
-  CatRef cat = (CatRef)context;
-  cat_layer_play(cat->cat_layer, CAT_ANIMATION_HAPPY, CAT_FALL_ASLEEP_TIMES);
 }
 
 // From the state: she woke up (by herself or woken early).
@@ -60,7 +54,6 @@ CatRef cat_init(CatOptions options) {
       .handlers =
           CatStateHandlers{
               .did_poop = prv_state_did_poop,
-              .did_fall_asleep = prv_state_did_fall_asleep,
               .did_woke_up = prv_state_did_woke_up,
           },
       .context = cat,
@@ -155,6 +148,10 @@ void cat_play(CatRef cat) {
   }
   prv_care(cat, "played with", cat_state_get_fun(cat->cat_state), CAT_PROPERTY_MAX_LEVEL, CAT_ANIMATION_JUMPING,
            CAT_PLAYING_TIMES);
+  if (esp_random() % CAT_PLAY_HOT_CHANCE == 0) {
+    LOG_INFO("Cat is hot after playing");
+    cat_layer_play(cat->cat_layer, CAT_ANIMATION_HOT, 1); // queued after the jumping
+  }
   prv_adjust(cat_state_get_food(cat->cat_state), -CAT_PLAY_HUNGER);
   prv_adjust(cat_state_get_water(cat->cat_state), -CAT_PLAY_THIRST);
   CatPropertyRef sleepiness = cat_state_get_sleepiness(cat->cat_state);

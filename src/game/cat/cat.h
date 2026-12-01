@@ -14,7 +14,7 @@ typedef struct {
 // The pet. Owns its state (cat_state.h) and the cat layer (cat_layer.h), and places the layer: the display below the
 // stats, the cat centred in it. The layer loops the animation for her mood (cat_state_get_mood), picked again each time
 // an animation finishes its loop. When the state says she pooped, the layer plays the pooping animation
-// (CAT_POOPING_TIMES), when she falls asleep, happy once, and when she wakes up, jumping once, each after the one on
+// (CAT_POOPING_TIMES), and when she wakes up, jumping once, each after the one on
 // screen finishes. cat_init draws nothing; cat_draw draws. Returns NULL if device is NULL, stats_height leaves no room
 // or allocation fails.
 CatRef cat_init(CatOptions options);
@@ -39,7 +39,8 @@ bool cat_has_mess(CatRef cat);
 // plays once the one on screen finishes its loop. No-op for NULL.
 void cat_feed(CatRef cat);       // food full, eating, she gets a bit thirsty and needs to poop sooner
 void cat_give_water(CatRef cat); // water full, drinking, and she needs to poop sooner
-// fun full, jumping, and she gets a bit hungrier, thirstier and sleepier (if that fills it, she falls asleep)
+// fun full, jumping (then now and then hot once), and she gets a bit hungrier, thirstier and sleepier (if that fills
+// it, she falls asleep)
 void cat_play(CatRef cat);
 void cat_pet(CatRef cat);   // love full, purring
 void cat_clean(CatRef cat); // mess gone, happy
