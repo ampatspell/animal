@@ -15,10 +15,11 @@ typedef struct {
   void *context;               // handed to did_hide
 } MenuOptions;
 
-// The game's menu. Owns the menu layer (menu_layer.h), a box over most of the display, and gives it its cells, for
-// now just "close menu". The layer reads the dial: while hidden, pressing it shows the menu; while shown, rolling it
-// moves the highlight and pressing selects the highlighted cell ("close menu" hides it and calls did_hide). Starts
-// hidden. menu_init draws nothing; menu_update draws. Returns NULL if device is NULL or allocation fails.
+// The game's menu. Owns the menu layer (menu_layer.h), places it (a box over all but a 12 px margin of the display)
+// and gives it its cells, for now just "close menu". The layer reads the dial: while hidden, pressing it shows the
+// menu; while shown, rolling it moves the highlight and pressing selects the highlighted cell ("close menu" hides it
+// and calls did_hide). Starts hidden. menu_init draws nothing; menu_update draws. Returns NULL if device is NULL or
+// allocation fails.
 MenuRef menu_init(MenuOptions options);
 
 // Shown or hidden; false for NULL.

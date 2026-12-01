@@ -8,19 +8,20 @@ typedef struct MenuLayer *MenuLayerRef; // opaque: struct is only defined in men
 
 typedef struct {
   DeviceRef device; // draws on its display and reads its dial; must not be NULL and must outlive the layer
+  DeviceRect frame; // where it draws, px; must not be empty
 } MenuLayerOptions;
 
 // Most cells a menu holds (menu_layer_add_cell).
 #define MENU_LAYER_MAX_CELLS 6
 
-// The game's menu: a box over most of the display (all but a 12 px margin), drawn on top of the other layers while
-// it's visible: a double border and its cells (menu_cell.h) stacked from the top, one of them highlighted. Starts
-// hidden, with no cells and the first cell highlighted; menu_layer_add_cell adds them. It reads
-// the dial in menu_layer_update: while hidden, pressing shows the menu; while shown, rolling moves the highlight
-// (wrapping around) and pressing selects the highlighted cell. Only menu_layer_update draws (one partial refresh, in
-// the display's current EPD mode), only inside its frame. It doesn't keep what was under it: on hiding it clears its
-// frame to white, and whoever drew there redraws (the game marks the other layers dirty and doesn't update them while
-// the menu is visible). Returns NULL if device is NULL or allocation fails.
+// The game's menu: a box in options.frame (the menu places it: all but a 12 px margin of the display), drawn on top of
+// the other layers while it's visible: a double border and its cells (menu_cell.h) stacked from the top, one of them
+// highlighted. Starts hidden, with no cells and the first cell highlighted; menu_layer_add_cell adds them. It reads the
+// dial in menu_layer_update: while hidden, pressing shows the menu; while shown, rolling moves the highlight (wrapping
+// around) and pressing selects the highlighted cell. Only menu_layer_update draws (one partial refresh, in the
+// display's current EPD mode), only inside its frame. It doesn't keep what was under it: on hiding it clears its frame
+// to white, and whoever drew there redraws (the game marks the other layers dirty and doesn't update them while the
+// menu is visible). Returns NULL if device is NULL, frame is empty or allocation fails.
 MenuLayerRef menu_layer_init(MenuLayerOptions options);
 
 // The area it draws in, px. All 0 for NULL.

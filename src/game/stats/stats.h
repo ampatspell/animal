@@ -9,9 +9,12 @@ typedef struct {
   DeviceRef device; // draws on its display; must not be NULL and must outlive the stats
 } StatsOptions;
 
-// The pet's stats. Owns the stats layer (stats_layer.h), which shows them in a strip across the top of the display.
+// The pet's stats. Owns the stats layer (stats_layer.h) and places it: a 36 px strip across the top of the display.
 // stats_init draws nothing; stats_update draws. Returns NULL if device is NULL or allocation fails.
 StatsRef stats_init(StatsOptions options);
+
+// Height of the strip its layer takes across the top of the display, px (36). 0 for NULL.
+uint16_t stats_get_height(StatsRef stats);
 
 // Call on every loop while awake and not covered by the menu: draws the layer when it has to. No-op for NULL.
 void stats_update(StatsRef stats);

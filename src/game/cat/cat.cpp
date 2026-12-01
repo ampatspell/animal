@@ -8,9 +8,20 @@ struct Cat {
 
 CatRef cat_init(CatOptions options) {
   GUARD_OPTIONS(options.device, "Cat needs a device");
+  DeviceSize display = device_get_display_size(options.device);
+  GUARD_OPTIONS(options.stats_height < display.height, "Cat: stats_height %d leaves no room", options.stats_height);
   ALLOC_REF(CatRef, cat);
 
-  cat->cat_layer = cat_layer_init(CatLayerOptions{.device = options.device});
+  cat->cat_layer = cat_layer_init(CatLayerOptions{
+      .device = options.device,
+      .frame =
+          DeviceRect{
+              .x = 0,
+              .y = (int16_t)options.stats_height,
+              .width = display.width,
+              .height = (uint16_t)(display.height - options.stats_height),
+          },
+  });
   GUARD_INIT(cat->cat_layer, cat_deinit, cat);
 
   return cat;

@@ -23,19 +23,19 @@ CatLayerRef cat_layer_init(CatLayerOptions options) {
   });
   GUARD_INIT(cat_layer->spritesheet, cat_layer_deinit, cat_layer);
 
-  DeviceSize display = device_get_display_size(options.device);
+  DeviceRect frame = options.frame;
   DeviceSize cat = cat_spritesheet_get_size(cat_layer->spritesheet);
-  cat_layer->frame = DeviceRect{
-      .x = 0,
-      .y = (int16_t)((display.height - cat.height) / 2),
-      .width = display.width,
-      .height = cat.height,
-  };
+  if (cat.width > frame.width || cat.height > frame.height) {
+    LOG_ERROR("CatLayer: a %d x %d px cat doesn't fit in %d x %d px", cat.width, cat.height, frame.width, frame.height);
+    cat_layer_deinit(cat_layer);
+    return NULL;
+  }
+  cat_layer->frame = frame;
 
   cat_layer->cat_animation = cat_animation_init(CatAnimationOptions{
       .spritesheet = cat_layer->spritesheet,
-      .x = (int16_t)((display.width - cat.width) / 2),
-      .y = cat_layer->frame.y,
+      .x = (int16_t)(frame.x + (frame.width - cat.width) / 2),
+      .y = (int16_t)(frame.y + (frame.height - cat.height) / 2),
       .animation = CAT_ANIMATION_IDLE,
   });
   GUARD_INIT(cat_layer->cat_animation, cat_layer_deinit, cat_layer);

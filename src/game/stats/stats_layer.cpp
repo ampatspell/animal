@@ -1,8 +1,6 @@
 #include "stats_layer.h"
 #include "../../base/util.h"
 
-#define STATS_LAYER_HEIGHT 36 // px
-
 struct StatsLayer {
   DeviceRef device;
   DeviceRect frame;
@@ -24,11 +22,10 @@ static void prv_render(StatsLayerRef stats_layer) {
 }
 
 StatsLayerRef stats_layer_init(StatsLayerOptions options) {
-  GUARD_OPTIONS(options.device, "StatsLayer needs a device");
+  GUARD_OPTIONS(options.device && options.frame.width && options.frame.height, "StatsLayer needs a device and a frame");
   ALLOC_REF(StatsLayerRef, stats_layer);
   stats_layer->device = options.device;
-  DeviceSize display = device_get_display_size(options.device);
-  stats_layer->frame = DeviceRect{.x = 0, .y = 0, .width = display.width, .height = STATS_LAYER_HEIGHT};
+  stats_layer->frame = options.frame;
   stats_layer->needs_render = true;
   return stats_layer;
 }

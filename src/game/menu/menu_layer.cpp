@@ -1,7 +1,6 @@
 #include "menu_layer.h"
 #include "../../base/util.h"
 
-#define MENU_LAYER_MARGIN 12      // px between the menu and the display's edges
 #define MENU_LAYER_RADIUS 8       // px, corners of the border
 #define MENU_LAYER_PADDING 8      // px between the border and the cells
 #define MENU_LAYER_CELL_HEIGHT 28 // px
@@ -47,16 +46,10 @@ static void prv_render(MenuLayerRef menu_layer) {
 }
 
 MenuLayerRef menu_layer_init(MenuLayerOptions options) {
-  GUARD_OPTIONS(options.device, "MenuLayer needs a device");
+  GUARD_OPTIONS(options.device && options.frame.width && options.frame.height, "MenuLayer needs a device and a frame");
   ALLOC_REF(MenuLayerRef, menu_layer);
   menu_layer->device = options.device;
-  DeviceSize display = device_get_display_size(options.device);
-  menu_layer->frame = DeviceRect{
-      .x = MENU_LAYER_MARGIN,
-      .y = MENU_LAYER_MARGIN,
-      .width = (uint16_t)(display.width - 2 * MENU_LAYER_MARGIN),
-      .height = (uint16_t)(display.height - 2 * MENU_LAYER_MARGIN),
-  };
+  menu_layer->frame = options.frame;
   return menu_layer;
 }
 

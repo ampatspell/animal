@@ -7,15 +7,16 @@ typedef struct CatLayer *CatLayerRef; // opaque: struct is only defined in cat_l
 
 typedef struct {
   DeviceRef device; // draws on its display; must not be NULL and must outlive the layer
+  DeviceRect frame; // where it draws, px; must fit the cat (128 x 128)
 } CatLayerOptions;
 
-// The pet, in a strip across the middle of the display as tall as the cat (36-164 px on the CoreInk). Owns the cat
-// (cat_spritesheet.h), drawn at 2x (128 x 128 px) centred in the strip, and plays CAT_ANIMATION_IDLE with it, looping
-// (cat_animation.h). The cat covers only its own square: what's left of the strip beside it isn't drawn. cat_layer_init
-// draws nothing; cat_layer_update draws. Returns NULL if device is NULL or allocation fails.
+// The pet, in options.frame (the cat places it: the display below the stats). Owns the cat (cat_spritesheet.h), drawn
+// at 2x (128 x 128 px) centred in the frame, and plays CAT_ANIMATION_IDLE with it, looping (cat_animation.h). The cat
+// covers only its own square: what's left of the frame around it isn't drawn. cat_layer_init draws nothing;
+// cat_layer_update draws. Returns NULL if device is NULL, the cat doesn't fit in frame or allocation fails.
 CatLayerRef cat_layer_init(CatLayerOptions options);
 
-// The strip it draws in, px. All 0 for NULL.
+// The area it draws in (options.frame), px. All 0 for NULL.
 DeviceRect cat_layer_get_frame(CatLayerRef cat_layer);
 
 // Call on every loop while awake: draws the cat when the frame changes. No-op for NULL.

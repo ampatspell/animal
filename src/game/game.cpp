@@ -27,7 +27,10 @@ GameRef game_init(GameOptions options) {
   game->stats = stats_init(StatsOptions{.device = options.device});
   GUARD_INIT(game->stats, game_deinit, game);
 
-  game->cat = cat_init(CatOptions{.device = options.device});
+  game->cat = cat_init(CatOptions{
+      .device = options.device,
+      .stats_height = stats_get_height(game->stats),
+  });
   GUARD_INIT(game->cat, game_deinit, game);
 
   game->menu = menu_init(MenuOptions{

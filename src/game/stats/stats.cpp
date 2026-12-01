@@ -2,6 +2,8 @@
 #include "../../base/util.h"
 #include "stats_layer.h"
 
+#define STATS_HEIGHT 36 // px, the strip across the top of the display
+
 struct Stats {
   StatsLayerRef stats_layer; // owned by the stats
 };
@@ -10,10 +12,21 @@ StatsRef stats_init(StatsOptions options) {
   GUARD_OPTIONS(options.device, "Stats needs a device");
   ALLOC_REF(StatsRef, stats);
 
-  stats->stats_layer = stats_layer_init(StatsLayerOptions{.device = options.device});
+  DeviceSize display = device_get_display_size(options.device);
+  stats->stats_layer = stats_layer_init(StatsLayerOptions{
+      .device = options.device,
+      .frame = DeviceRect{.x = 0, .y = 0, .width = display.width, .height = STATS_HEIGHT},
+  });
   GUARD_INIT(stats->stats_layer, stats_deinit, stats);
 
   return stats;
+}
+
+uint16_t stats_get_height(StatsRef stats) {
+  if (!stats) {
+    return 0;
+  }
+  return stats_layer_get_frame(stats->stats_layer).height;
 }
 
 void stats_update(StatsRef stats) {

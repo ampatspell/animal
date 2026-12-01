@@ -2,6 +2,8 @@
 #include "../../base/util.h"
 #include "menu_layer.h"
 
+#define MENU_MARGIN 12 // px between the menu and the display's edges
+
 struct Menu {
   MenuLayerRef menu_layer; // owned by the menu
   MenuDidHideHandler did_hide;
@@ -23,7 +25,17 @@ MenuRef menu_init(MenuOptions options) {
   menu->did_hide = options.did_hide;
   menu->context = options.context;
 
-  menu->menu_layer = menu_layer_init(MenuLayerOptions{.device = options.device});
+  DeviceSize display = device_get_display_size(options.device);
+  menu->menu_layer = menu_layer_init(MenuLayerOptions{
+      .device = options.device,
+      .frame =
+          DeviceRect{
+              .x = MENU_MARGIN,
+              .y = MENU_MARGIN,
+              .width = (uint16_t)(display.width - 2 * MENU_MARGIN),
+              .height = (uint16_t)(display.height - 2 * MENU_MARGIN),
+          },
+  });
   GUARD_INIT(menu->menu_layer, menu_deinit, menu);
 
   MenuCellRef close = menu_cell_init(MenuCellOptions{

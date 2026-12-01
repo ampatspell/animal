@@ -6,11 +6,12 @@
 typedef struct Cat *CatRef; // opaque: struct is only defined in cat.cpp
 
 typedef struct {
-  DeviceRef device; // draws on its display; must not be NULL and must outlive the cat
+  DeviceRef device;      // draws on its display; must not be NULL and must outlive the cat
+  uint16_t stats_height; // px taken by the stats at the top of the display; the cat is centred in the rest
 } CatOptions;
 
-// The pet. Owns the cat layer (cat_layer.h), which shows it in a strip across the middle of the display. cat_init
-// draws nothing; cat_update draws. Returns NULL if device is NULL or allocation fails.
+// The pet. Owns the cat layer (cat_layer.h) and places it: the display below the stats, the cat centred in it. cat_init
+// draws nothing; cat_update draws. Returns NULL if device is NULL, stats_height leaves no room or allocation fails.
 CatRef cat_init(CatOptions options);
 
 // Call on every loop while awake and not covered by the menu: draws the cat when its frame changes. No-op for NULL.
