@@ -9,8 +9,8 @@
 typedef struct CatState *CatStateRef; // opaque: struct is only defined in cat_state.cpp
 
 // Each level moves by one every CAT_STATE_<LEVEL>_SECONDS of wall time (at 60, all the way takes 100 minutes): food,
-// water, fun and love go down, sleep goes up. Each starts at CAT_STATE_<LEVEL>_DEFAULT the first time and after a
-// reset.
+// water, fun and love go down, potty and sleep go up, the mess stays. Each starts at CAT_STATE_<LEVEL>_DEFAULT the
+// first time and after a reset.
 
 // Food: CAT_PROPERTY_MAX_LEVEL (full) down to 0 (starving).
 #define CAT_STATE_FOOD_SECONDS 5
@@ -28,6 +28,16 @@ typedef struct CatState *CatStateRef; // opaque: struct is only defined in cat_s
 #define CAT_STATE_LOVE_SECONDS 8
 #define CAT_STATE_LOVE_DEFAULT 50
 
+// Potty: 0 (just been) up to CAT_PROPERTY_MAX_LEVEL (has to go). When it gets there the cat poops: potty goes back to 0
+// and the mess goes up by CAT_STATE_POOP_MESS.
+#define CAT_STATE_POTTY_SECONDS 4
+#define CAT_STATE_POTTY_DEFAULT 0
+
+// Mess: 0 (clean) up to CAT_PROPERTY_MAX_LEVEL (filthy). Doesn't move with time (CAT_PROPERTY_FIXED): only pooping
+// raises it, and cleaning (set it to 0) lowers it.
+#define CAT_STATE_MESS_DEFAULT 0
+#define CAT_STATE_POOP_MESS 25 // mess added by each poop: four make it filthy
+
 // Sleep: 0 (rested) up to CAT_PROPERTY_MAX_LEVEL (exhausted).
 #define CAT_STATE_SLEEP_SECONDS 7
 #define CAT_STATE_SLEEP_DEFAULT 90
@@ -41,9 +51,10 @@ typedef struct {
   void *context;              // handed to did_change
 } CatStateOptions;
 
-// The pet's state: its food, water, fun, love and sleep, each a level 0 to CAT_PROPERTY_MAX_LEVEL that moves with wall
-// time (cat_property.h: counted through sleep and power-off, kept in flash): food, water, fun and love run out,
-// sleepiness builds up. Owned by the cat (cat.h). Returns NULL if clock is NULL or allocation fails.
+// The pet's state: its food, water, fun, love, potty, mess and sleep, each a level 0 to CAT_PROPERTY_MAX_LEVEL that
+// moves with wall time (cat_property.h: counted through sleep and power-off, kept in flash): food, water, fun and love
+// run out, potty and sleepiness build up; a full potty makes a poop, which adds to the mess. Owned by the cat (cat.h).
+// Returns NULL if clock is NULL or allocation fails.
 CatStateRef cat_state_init(CatStateOptions options);
 
 // Debug: erases everything the levels keep in flash (cat_property_erase_all) and sets each back to its
@@ -57,14 +68,16 @@ CatPropertyRef cat_state_get_food(CatStateRef cat_state);
 CatPropertyRef cat_state_get_water(CatStateRef cat_state);
 CatPropertyRef cat_state_get_fun(CatStateRef cat_state);
 CatPropertyRef cat_state_get_love(CatStateRef cat_state);
+CatPropertyRef cat_state_get_potty(CatStateRef cat_state);
+CatPropertyRef cat_state_get_mess(CatStateRef cat_state);
 CatPropertyRef cat_state_get_sleep(CatStateRef cat_state);
 
 // Passed on from cat_update: on every loop while awake, also while the menu is shown. Passes it on to the levels
-// (about every 10 s they add the points of the time passed). No-op for NULL.
+// (about every 10 s they add the points of the time passed), then poops if the potty is full. No-op for NULL.
 void cat_state_update(CatStateRef cat_state);
 
 // The board started or woke up (see DeviceWake); passed on from cat_device_did_woke_up. The levels add the points of
-// the time it was asleep or off. No-op for NULL.
+// the time it was asleep or off, then it poops if the potty is full (once, however long it was). No-op for NULL.
 void cat_state_device_did_woke_up(CatStateRef cat_state, DeviceWake wake);
 
 // The board is about to deep-sleep (see RunloopSleep); passed on from cat_device_will_go_to_sleep. The levels save what

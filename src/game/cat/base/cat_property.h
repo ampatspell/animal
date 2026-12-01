@@ -14,6 +14,7 @@ typedef struct CatProperty *CatPropertyRef; // opaque: struct is only defined in
 typedef enum {
   CAT_PROPERTY_COUNT_UP,   // towards CAT_PROPERTY_MAX_LEVEL, e.g. sleepiness
   CAT_PROPERTY_COUNT_DOWN, // towards 0, e.g. food or water left
+  CAT_PROPERTY_FIXED,      // doesn't move with time, only by cat_property_set_level, e.g. the mess
 } CatPropertyDirection;
 
 // The level changed (by time passing or cat_property_set_level); context is CatPropertyOptions.context.
@@ -24,7 +25,9 @@ typedef struct {
   // Names it in the log and in flash (NVS namespace "cat": keys "<key>" for the level, "<key>_s" for the time). 1-13
   // characters, unique among the cat's properties; must not be NULL and must outlive the property.
   const char *key;
-  uint32_t seconds;               // seconds of wall time per point; must be > 0 (under 10 lags while awake: see update)
+  // Seconds of wall time per point; must be > 0 (under 10 lags while awake: see update), except for
+  // CAT_PROPERTY_FIXED, which ignores it.
+  uint32_t seconds;
   uint8_t default_level;          // the level with nothing saved and after a reset; 0 if left out; <= MAX_LEVEL
   CatPropertyDirection direction; // which way time moves it; CAT_PROPERTY_COUNT_UP if left out
   CatPropertyHandler did_change;  // may be NULL

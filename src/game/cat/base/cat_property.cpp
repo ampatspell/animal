@@ -62,6 +62,9 @@ static void prv_set_level(CatPropertyRef cat_property, uint8_t level) {
 // Moves the level a point (options.direction) for every interval passed since cat_property->seconds; the leftover
 // seconds count towards the next one.
 static void prv_count(CatPropertyRef cat_property) {
+  if (cat_property->direction == CAT_PROPERTY_FIXED) {
+    return;
+  }
   uint32_t now = clock_get_seconds(cat_property->clock);
   if (now == 0) {
     return; // time unknown
@@ -88,7 +91,8 @@ static void prv_count(CatPropertyRef cat_property) {
 
 CatPropertyRef cat_property_init(CatPropertyOptions options) {
   GUARD_OPTIONS(options.clock && options.key && strlen(options.key) >= 1 &&
-                    strlen(options.key) <= CAT_PROPERTY_MAX_KEY && options.seconds > 0 &&
+                    strlen(options.key) <= CAT_PROPERTY_MAX_KEY &&
+                    (options.seconds > 0 || options.direction == CAT_PROPERTY_FIXED) &&
                     options.default_level <= CAT_PROPERTY_MAX_LEVEL,
                 "CatProperty needs a clock, a key of 1-%d characters, seconds > 0 and default_level <= %d",
                 CAT_PROPERTY_MAX_KEY, CAT_PROPERTY_MAX_LEVEL);
@@ -96,7 +100,7 @@ CatPropertyRef cat_property_init(CatPropertyOptions options) {
   cat_property->clock = options.clock;
   cat_property->key = options.key;
   snprintf(cat_property->seconds_key, sizeof(cat_property->seconds_key), "%s_s", options.key);
-  cat_property->interval = options.seconds;
+  cat_property->interval = options.seconds; // unused when fixed
   cat_property->did_change = options.did_change;
   cat_property->context = options.context;
   cat_property->default_level = options.default_level;

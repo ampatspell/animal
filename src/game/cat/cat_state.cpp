@@ -7,6 +7,8 @@ typedef enum {
   CAT_STATE_WATER,
   CAT_STATE_FUN,
   CAT_STATE_LOVE,
+  CAT_STATE_POTTY,
+  CAT_STATE_MESS,
   CAT_STATE_SLEEP,
   CAT_STATE_COUNT,
 } CatStateLevel;
@@ -45,6 +47,19 @@ static CatPropertyRef prv_property_init(CatStatePropertyOptions options) {
       .did_change = prv_property_did_change,
       .context = options.cat_state,
   });
+}
+
+// A full potty makes a poop: the potty goes back to 0 and the mess goes up.
+static void prv_poop_if_needed(CatStateRef cat_state) {
+  CatPropertyRef potty = cat_state->properties[CAT_STATE_POTTY];
+  if (cat_property_get_level(potty) < CAT_PROPERTY_MAX_LEVEL) {
+    return;
+  }
+  CatPropertyRef mess = cat_state->properties[CAT_STATE_MESS];
+  LOG_INFO("Cat pooped");
+  cat_property_set_level(potty, 0);
+  cat_property_set_level(mess,
+                         (uint8_t)MIN(cat_property_get_level(mess) + CAT_STATE_POOP_MESS, CAT_PROPERTY_MAX_LEVEL));
 }
 
 CatStateRef cat_state_init(CatStateOptions options) {
@@ -103,6 +118,25 @@ CatStateRef cat_state_init(CatStateOptions options) {
   });
   GUARD_INIT(cat_state->properties[CAT_STATE_SLEEP], cat_state_deinit, cat_state);
 
+  cat_state->properties[CAT_STATE_POTTY] = prv_property_init(CatStatePropertyOptions{
+      .cat_state = cat_state,
+      .clock = options.clock,
+      .key = "potty",
+      .seconds = CAT_STATE_POTTY_SECONDS,
+      .default_level = CAT_STATE_POTTY_DEFAULT,
+      .direction = CAT_PROPERTY_COUNT_UP,
+  });
+  GUARD_INIT(cat_state->properties[CAT_STATE_POTTY], cat_state_deinit, cat_state);
+
+  cat_state->properties[CAT_STATE_MESS] = prv_property_init(CatStatePropertyOptions{
+      .cat_state = cat_state,
+      .clock = options.clock,
+      .key = "mess",
+      .default_level = CAT_STATE_MESS_DEFAULT,
+      .direction = CAT_PROPERTY_FIXED,
+  });
+  GUARD_INIT(cat_state->properties[CAT_STATE_MESS], cat_state_deinit, cat_state);
+
   return cat_state;
 }
 
@@ -144,6 +178,20 @@ CatPropertyRef cat_state_get_love(CatStateRef cat_state) {
   return cat_state->properties[CAT_STATE_LOVE];
 }
 
+CatPropertyRef cat_state_get_potty(CatStateRef cat_state) {
+  if (!cat_state) {
+    return NULL;
+  }
+  return cat_state->properties[CAT_STATE_POTTY];
+}
+
+CatPropertyRef cat_state_get_mess(CatStateRef cat_state) {
+  if (!cat_state) {
+    return NULL;
+  }
+  return cat_state->properties[CAT_STATE_MESS];
+}
+
 CatPropertyRef cat_state_get_sleep(CatStateRef cat_state) {
   if (!cat_state) {
     return NULL;
@@ -158,6 +206,7 @@ void cat_state_update(CatStateRef cat_state) {
   for (uint8_t i = 0; i < CAT_STATE_COUNT; i++) {
     cat_property_update(cat_state->properties[i]);
   }
+  prv_poop_if_needed(cat_state);
 }
 
 void cat_state_device_did_woke_up(CatStateRef cat_state, DeviceWake wake) {
@@ -167,6 +216,7 @@ void cat_state_device_did_woke_up(CatStateRef cat_state, DeviceWake wake) {
   for (uint8_t i = 0; i < CAT_STATE_COUNT; i++) {
     cat_property_device_did_woke_up(cat_state->properties[i], wake);
   }
+  prv_poop_if_needed(cat_state);
 }
 
 void cat_state_device_will_go_to_sleep(CatStateRef cat_state, RunloopSleep reason) {
