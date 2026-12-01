@@ -37,7 +37,7 @@ bool cat_has_mess(CatRef cat);
 
 // Care: each fills a level to CAT_PROPERTY_MAX_LEVEL (or empties the mess) and queues the matching animation, which
 // plays once the one on screen finishes its loop. No-op for NULL.
-void cat_feed(CatRef cat);       // food full, eating, and she gets a bit thirsty
+void cat_feed(CatRef cat);       // food full, eating, she gets a bit thirsty and needs to poop sooner
 void cat_give_water(CatRef cat); // water full, drinking
 // fun full, jumping, and she gets a bit hungrier, thirstier and sleepier (if that fills it, she falls asleep)
 void cat_play(CatRef cat);

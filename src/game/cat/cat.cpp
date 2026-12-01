@@ -13,6 +13,7 @@ struct Cat {
 #define CAT_FALL_ASLEEP_TIMES 1 // loops of the happy animation when she falls asleep
 #define CAT_EATING_TIMES 2      // loops of the eating animation after feeding
 #define CAT_EAT_THIRST 5        // water eating takes away: it makes her a bit thirsty
+#define CAT_EAT_POTTY 20        // potty eating adds: she needs to poop sooner
 #define CAT_DRINKING_TIMES 2    // loops of the drinking animation after giving water
 #define CAT_PLAYING_TIMES 3     // loops of the jumping animation after playing with her
 #define CAT_PLAY_SLEEPINESS 5   // sleepiness playing with her adds: it tires her
@@ -133,6 +134,7 @@ void cat_feed(CatRef cat) {
   prv_care(cat, "fed", cat_state_get_food(cat->cat_state), CAT_PROPERTY_MAX_LEVEL, CAT_ANIMATION_EATING,
            CAT_EATING_TIMES);
   prv_adjust(cat_state_get_water(cat->cat_state), -CAT_EAT_THIRST);
+  prv_adjust(cat_state_get_potty(cat->cat_state), CAT_EAT_POTTY); // if that fills it, she poops on the next update
 }
 
 void cat_give_water(CatRef cat) {
