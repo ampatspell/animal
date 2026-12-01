@@ -120,8 +120,9 @@ static DeviceWake prv_woke_from_deep_sleep(void) {
 DeviceRef device_init(void) {
   auto cfg = M5.config();
   cfg.serial_baudrate = SERIAL_BAUD;
-  // A timer wake-up mustn't touch the e-ink (M5.begin otherwise clears it with a full, flashing refresh).
-  cfg.clear_display = esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_TIMER;
+  // Only a cold boot clears the e-ink (M5.begin does it with a full, flashing refresh). A timer wake-up mustn't touch
+  // it, and after a dial wake-up it's already white: the runloop clears it before an idle sleep.
+  cfg.clear_display = esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_UNDEFINED;
   M5.begin(cfg);
   M5.Display.setEpdMode(epd_mode_t::epd_fastest);
 
