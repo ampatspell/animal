@@ -31,10 +31,10 @@ bool menu_is_visible(MenuRef menu);
 void menu_update(MenuRef menu);
 
 // The board started or woke up (see DeviceWake); passed on from game_did_woke_up to its layer. No-op for NULL.
-void menu_did_woke_up(MenuRef menu, DeviceWake wake);
+void menu_device_did_woke_up(MenuRef menu, DeviceWake wake);
 
 // The board is about to deep-sleep (see RunloopSleep); passed on from game_will_go_to_sleep to its layer. No-op for
 // NULL.
-void menu_will_go_to_sleep(MenuRef menu, RunloopSleep reason);
+void menu_device_will_go_to_sleep(MenuRef menu, RunloopSleep reason);
 
 void menu_deinit(MenuRef menu);

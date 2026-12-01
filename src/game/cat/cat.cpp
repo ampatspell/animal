@@ -1,8 +1,10 @@
 #include "cat.h"
 #include "../../base/util.h"
 #include "cat_layer.h"
+#include "cat_state.h"
 
 struct Cat {
+  CatStateRef cat_state; // owned by the cat
   CatLayerRef cat_layer; // owned by the cat
 };
 
@@ -11,6 +13,9 @@ CatRef cat_init(CatOptions options) {
   DeviceSize display = device_get_display_size(options.device);
   GUARD_OPTIONS(options.stats_height < display.height, "Cat: stats_height %d leaves no room", options.stats_height);
   ALLOC_REF(CatRef, cat);
+
+  cat->cat_state = cat_state_init();
+  GUARD_INIT(cat->cat_state, cat_deinit, cat);
 
   cat->cat_layer = cat_layer_init(CatLayerOptions{
       .device = options.device,
@@ -31,6 +36,7 @@ void cat_update(CatRef cat) {
   if (!cat) {
     return;
   }
+  cat_state_update(cat->cat_state);
   cat_layer_update(cat->cat_layer);
 }
 
@@ -41,17 +47,19 @@ void cat_mark_dirty(CatRef cat) {
   cat_layer_mark_dirty(cat->cat_layer);
 }
 
-void cat_did_woke_up(CatRef cat, DeviceWake wake) {
+void cat_device_did_woke_up(CatRef cat, DeviceWake wake) {
   if (!cat) {
     return;
   }
+  cat_state_device_did_woke_up(cat->cat_state, wake);
   cat_layer_did_woke_up(cat->cat_layer, wake);
 }
 
-void cat_will_go_to_sleep(CatRef cat, RunloopSleep reason) {
+void cat_device_will_go_to_sleep(CatRef cat, RunloopSleep reason) {
   if (!cat) {
     return;
   }
+  cat_state_device_will_go_to_sleep(cat->cat_state, reason);
   cat_layer_will_go_to_sleep(cat->cat_layer, reason);
 }
 
@@ -60,5 +68,6 @@ void cat_deinit(CatRef cat) {
     return;
   }
   cat_layer_deinit(cat->cat_layer);
+  cat_state_deinit(cat->cat_state);
   free(cat);
 }

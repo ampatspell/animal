@@ -59,14 +59,14 @@ void menu_update(MenuRef menu) {
   menu_layer_update(menu->menu_layer); // reads the dial, then draws
 }
 
-void menu_did_woke_up(MenuRef menu, DeviceWake wake) {
+void menu_device_did_woke_up(MenuRef menu, DeviceWake wake) {
   if (!menu) {
     return;
   }
   menu_layer_did_woke_up(menu->menu_layer, wake);
 }
 
-void menu_will_go_to_sleep(MenuRef menu, RunloopSleep reason) {
+void menu_device_will_go_to_sleep(MenuRef menu, RunloopSleep reason) {
   if (!menu) {
     return;
   }

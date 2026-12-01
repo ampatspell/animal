@@ -10,21 +10,24 @@ typedef struct {
   uint16_t stats_height; // px taken by the stats at the top of the display; the cat is centred in the rest
 } CatOptions;
 
-// The pet. Owns the cat layer (cat_layer.h) and places it: the display below the stats, the cat centred in it. cat_init
-// draws nothing; cat_update draws. Returns NULL if device is NULL, stats_height leaves no room or allocation fails.
+// The pet. Owns its state (cat_state.h) and the cat layer (cat_layer.h), and places the layer: the display below the
+// stats, the cat centred in it. cat_init draws nothing; cat_update draws. Returns NULL if device is NULL, stats_height
+// leaves no room or allocation fails.
 CatRef cat_init(CatOptions options);
 
-// Call on every loop while awake and not covered by the menu: draws the cat when its frame changes. No-op for NULL.
+// Call on every loop while awake and not covered by the menu: updates its state (cat_state.h), then draws the cat when
+// its frame changes. No-op for NULL.
 void cat_update(CatRef cat);
 
 // Its layer has to be drawn again (something drew over it): the next cat_update draws it. No-op for NULL.
 void cat_mark_dirty(CatRef cat);
 
-// The board started or woke up (see DeviceWake); passed on from game_did_woke_up to its layer. No-op for NULL.
-void cat_did_woke_up(CatRef cat, DeviceWake wake);
-
-// The board is about to deep-sleep (see RunloopSleep); passed on from game_will_go_to_sleep to its layer. No-op for
+// The board started or woke up (see DeviceWake); passed on from game_did_woke_up to its state and layer. No-op for
 // NULL.
-void cat_will_go_to_sleep(CatRef cat, RunloopSleep reason);
+void cat_device_did_woke_up(CatRef cat, DeviceWake wake);
+
+// The board is about to deep-sleep (see RunloopSleep); passed on from game_will_go_to_sleep to its state and layer.
+// No-op for NULL.
+void cat_device_will_go_to_sleep(CatRef cat, RunloopSleep reason);
 
 void cat_deinit(CatRef cat);

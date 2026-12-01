@@ -54,9 +54,9 @@ void game_did_woke_up(GameRef game, DeviceWake wake) {
   } else if (wake == DEVICE_WAKE_TIMER) {
     LOG_INFO("• woke up for periodic tasks");
   }
-  stats_did_woke_up(game->stats, wake);
-  cat_did_woke_up(game->cat, wake);
-  menu_did_woke_up(game->menu, wake);
+  stats_device_did_woke_up(game->stats, wake);
+  cat_device_did_woke_up(game->cat, wake);
+  menu_device_did_woke_up(game->menu, wake);
 }
 
 void game_update(GameRef game) {
@@ -80,9 +80,9 @@ void game_will_go_to_sleep(GameRef game, RunloopSleep reason) {
   } else if (reason == RUNLOOP_SLEEP_PERIODIC) {
     LOG_INFO("• will go back to sleep after periodic task");
   }
-  stats_will_go_to_sleep(game->stats, reason);
-  cat_will_go_to_sleep(game->cat, reason);
-  menu_will_go_to_sleep(game->menu, reason);
+  stats_device_will_go_to_sleep(game->stats, reason);
+  cat_device_will_go_to_sleep(game->cat, reason);
+  menu_device_will_go_to_sleep(game->menu, reason);
 }
 
 void game_deinit(GameRef game) {

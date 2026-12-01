@@ -43,14 +43,14 @@ void stats_mark_dirty(StatsRef stats) {
   stats_layer_mark_dirty(stats->stats_layer);
 }
 
-void stats_did_woke_up(StatsRef stats, DeviceWake wake) {
+void stats_device_did_woke_up(StatsRef stats, DeviceWake wake) {
   if (!stats) {
     return;
   }
   stats_layer_did_woke_up(stats->stats_layer, wake);
 }
 
-void stats_will_go_to_sleep(StatsRef stats, RunloopSleep reason) {
+void stats_device_will_go_to_sleep(StatsRef stats, RunloopSleep reason) {
   if (!stats) {
     return;
   }

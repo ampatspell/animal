@@ -23,10 +23,10 @@ void stats_update(StatsRef stats);
 void stats_mark_dirty(StatsRef stats);
 
 // The board started or woke up (see DeviceWake); passed on from game_did_woke_up to its layer. No-op for NULL.
-void stats_did_woke_up(StatsRef stats, DeviceWake wake);
+void stats_device_did_woke_up(StatsRef stats, DeviceWake wake);
 
 // The board is about to deep-sleep (see RunloopSleep); passed on from game_will_go_to_sleep to its layer. No-op for
 // NULL.
-void stats_will_go_to_sleep(StatsRef stats, RunloopSleep reason);
+void stats_device_will_go_to_sleep(StatsRef stats, RunloopSleep reason);
 
 void stats_deinit(StatsRef stats);
