@@ -9,11 +9,13 @@ typedef struct {
   DeviceRef device; // must not be NULL and must outlive the game
 } GameOptions;
 
-// The pet game: the stats (stats.h), the cat (cat.h) and the menu (menu.h), each owning its layer, which places
-// itself on the display: the stats at the top, the cat below them and the menu, a box over most of the display, on top
-// of both. The menu reads the dial; while it's shown the other layers don't draw (the cat's animation stops, its state
-// keeps updating), and once it's hidden they draw again. Owns all three; game_update drives them. game_init draws
-// nothing. Returns NULL if device is NULL or allocation fails.
+// The pet game: the stats (stats.h), the cat (cat.h), the menu (menu.h) and the first-run intro (intro.h), each owning
+// its layer, which places itself on the display: the stats at the top, the cat below them, the menu, a box over most
+// of the display, on top of both, and the intro over everything. The menu reads the dial; while it's shown the other
+// layers don't draw (the cat's animation stops, its state keeps updating), and once it's hidden they draw again. The
+// intro shows on the very first run (and after "reset all") instead: while it's up it reads the dial (a press finishes
+// it) and nothing else draws. Owns all four; game_update drives them. game_init draws nothing. Returns NULL if device
+// is NULL or allocation fails.
 GameRef game_init(GameOptions options);
 
 // The board started or woke up (see DeviceWake); passed on to the stats, the cat and the menu, and on to their layers.

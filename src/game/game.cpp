@@ -1,6 +1,7 @@
 #include "game.h"
 #include "../base/util.h"
 #include "cat/cat.h"
+#include "intro/intro.h"
 #include "menu/menu.h"
 #include "stats/stats.h"
 
@@ -18,7 +19,15 @@ struct Game {
   StatsRef stats; // owned by the game
   CatRef cat;     // owned by the game
   MenuRef menu;   // owned by the game
+  IntroRef intro; // owned by the game
 };
+
+// From the intro: it was finished and clears the screen, so the stats and the cat are drawn again.
+static void prv_intro_did_finish(void *context) {
+  GameRef game = (GameRef)context;
+  stats_mark_dirty(game->stats);
+  cat_mark_dirty(game->cat);
+}
 
 // From the menu: it was hidden and clears its frame, so what was under it is drawn again.
 static void prv_menu_did_hide(void *context) {
@@ -29,7 +38,8 @@ static void prv_menu_did_hide(void *context) {
 
 // From the menu: an action's item was selected.
 static void prv_menu_did_select(MenuAction action, void *context) {
-  CatRef cat = ((GameRef)context)->cat;
+  GameRef ref = (GameRef)context;
+  CatRef cat = ref->cat;
   switch (action) {
   case MENU_ACTION_WAKE_UP:
     cat_wake_up(cat);
@@ -51,6 +61,7 @@ static void prv_menu_did_select(MenuAction action, void *context) {
     break;
   case MENU_ACTION_RESET:
     cat_reset(cat);
+    intro_reset(ref->intro); // the welcome shows again
     break;
   default:
     break;
@@ -107,6 +118,13 @@ GameRef game_init(GameOptions options) {
   });
   GUARD_INIT(game->menu, game_deinit, game);
 
+  game->intro = intro_init(IntroOptions{
+      .device = options.device,
+      .did_finish = prv_intro_did_finish,
+      .context = game,
+  });
+  GUARD_INIT(game->intro, game_deinit, game);
+
   return game;
 }
 
@@ -124,6 +142,7 @@ void game_did_woke_up(GameRef game, DeviceWake wake) {
   stats_device_did_woke_up(game->stats, wake);
   cat_device_did_woke_up(game->cat, wake);
   menu_device_did_woke_up(game->menu, wake);
+  intro_device_did_woke_up(game->intro, wake);
 }
 
 void game_update(GameRef game) {
@@ -132,17 +151,24 @@ void game_update(GameRef game) {
   }
   stats_update(game->stats);
   cat_update(game->cat);
-  menu_update(game->menu); // reads the dial: may show or hide the menu
+  if (intro_is_visible(game->intro)) {
+    intro_update(game->intro); // reads the dial instead of the menu: a press finishes it
+  } else {
+    menu_update(game->menu); // reads the dial: may show or hide the menu
+  }
 
   // One write transaction around all the drawing: the layers' own startWrite/endWrite nest inside it, so whatever they
   // draw in this loop goes to the e-ink in a single refresh when it ends (none if nothing was drawn), and the cat
   // appears together with the stats instead of a refresh later.
   M5GFX *display = device_get_display(game->device);
   display->startWrite();
-  menu_draw(game->menu);              // first: hiding clears its frame before the layers under it redraw
-  if (!menu_is_visible(game->menu)) { // otherwise the layers under it stay covered
-    stats_draw(game->stats);
-    cat_draw(game->cat);
+  intro_draw(game->intro); // on top of everything: drawn first, and the rest stays covered while it's shown
+  if (!intro_is_visible(game->intro)) {
+    menu_draw(game->menu);              // first: hiding clears its frame before the layers under it redraw
+    if (!menu_is_visible(game->menu)) { // otherwise the layers under it stay covered
+      stats_draw(game->stats);
+      cat_draw(game->cat);
+    }
   }
   display->endWrite(); // refreshes the panel
 }
@@ -159,12 +185,14 @@ void game_will_go_to_sleep(GameRef game, RunloopSleep reason) {
   stats_device_will_go_to_sleep(game->stats, reason);
   cat_device_will_go_to_sleep(game->cat, reason);
   menu_device_will_go_to_sleep(game->menu, reason);
+  intro_device_will_go_to_sleep(game->intro, reason);
 }
 
 void game_deinit(GameRef game) {
   if (!game) {
     return;
   }
+  intro_deinit(game->intro);
   menu_deinit(game->menu);
   cat_deinit(game->cat);
   stats_deinit(game->stats);
