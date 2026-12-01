@@ -6,23 +6,35 @@
 
 struct Menu {
   MenuLayerRef menu_layer; // owned by the menu
-  MenuDidHideHandler did_hide;
+  MenuHandlers handlers;
   void *context;
 };
 
+static void prv_hide(MenuRef menu) {
+  menu_layer_set_visible(menu->menu_layer, false);
+  if (menu->handlers.did_hide) {
+    menu->handlers.did_hide(menu->context);
+  }
+}
+
 // From the "close menu" cell.
 static void prv_did_select_close(MenuCellRef cell, void *context) {
+  prv_hide((MenuRef)context);
+}
+
+// From the "reset (debug)" cell.
+static void prv_did_select_reset(MenuCellRef cell, void *context) {
   MenuRef menu = (MenuRef)context;
-  menu_layer_set_visible(menu->menu_layer, false);
-  if (menu->did_hide) {
-    menu->did_hide(menu->context);
+  if (menu->handlers.did_select_reset) {
+    menu->handlers.did_select_reset(menu->context);
   }
+  prv_hide(menu);
 }
 
 MenuRef menu_init(MenuOptions options) {
   GUARD_OPTIONS(options.device, "Menu needs a device");
   ALLOC_REF(MenuRef, menu);
-  menu->did_hide = options.did_hide;
+  menu->handlers = options.handlers;
   menu->context = options.context;
 
   DeviceSize display = device_get_display_size(options.device);
@@ -44,6 +56,13 @@ MenuRef menu_init(MenuOptions options) {
       .context = menu,
   });
   GUARD_INIT(menu_layer_add_cell(menu->menu_layer, close), menu_deinit, menu);
+
+  MenuCellRef reset = menu_cell_init(MenuCellOptions{
+      .title = "reset",
+      .on_select = prv_did_select_reset,
+      .context = menu,
+  });
+  GUARD_INIT(menu_layer_add_cell(menu->menu_layer, reset), menu_deinit, menu);
 
   return menu;
 }

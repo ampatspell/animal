@@ -39,6 +39,13 @@ CatStateRef cat_get_state(CatRef cat) {
   return cat->cat_state;
 }
 
+void cat_reset(CatRef cat) {
+  if (!cat) {
+    return;
+  }
+  cat_state_reset(cat->cat_state);
+}
+
 void cat_update(CatRef cat) {
   if (!cat) {
     return;

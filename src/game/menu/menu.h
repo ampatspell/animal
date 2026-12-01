@@ -5,21 +5,25 @@
 
 typedef struct Menu *MenuRef; // opaque: struct is only defined in menu.cpp
 
-// The menu was hidden ("close menu" selected); its frame is cleared on the next menu_draw, so what was under it has
-// to be drawn again. context is MenuOptions.context.
-typedef void (*MenuDidHideHandler)(void *context);
+// What the menu tells its owner; context is MenuOptions.context. Any member may be NULL.
+typedef struct {
+  // The menu was hidden; its frame is cleared on the next menu_draw, so what was under it has to be drawn again.
+  void (*did_hide)(void *context);
+  // "reset (debug)" was selected: start the cat over. The menu hides right after (did_hide follows).
+  void (*did_select_reset)(void *context);
+} MenuHandlers;
 
 typedef struct {
-  DeviceRef device;            // draws on its display and reads its dial; must not be NULL and must outlive the menu
-  MenuDidHideHandler did_hide; // may be NULL
-  void *context;               // handed to did_hide
+  DeviceRef device;      // draws on its display and reads its dial; must not be NULL and must outlive the menu
+  MenuHandlers handlers; // any member may be NULL
+  void *context;         // handed to every handler
 } MenuOptions;
 
 // The game's menu. Owns the menu layer (menu_layer.h), places it (a box over all but a 12 px margin of the display)
-// and gives it its cells, for now just "close menu". The layer reads the dial: while hidden, pressing it shows the
-// menu; while shown, rolling it moves the highlight and pressing selects the highlighted cell ("close menu" hides it
-// and calls did_hide). Starts hidden. menu_init draws nothing; menu_draw draws. Returns NULL if device is NULL or
-// allocation fails.
+// and gives it its cells: "close menu" and "reset (debug)". The layer reads the dial: while hidden, pressing it shows
+// the menu; while shown, rolling it moves the highlight and pressing selects the highlighted cell ("close menu" hides
+// it and calls did_hide; "reset (debug)" calls did_select_reset, then hides it). Starts hidden. menu_init draws
+// nothing; menu_draw draws. Returns NULL if device is NULL or allocation fails.
 MenuRef menu_init(MenuOptions options);
 
 // Shown or hidden; false for NULL.

@@ -1,8 +1,8 @@
 #include "menu_cell.h"
 #include "../../../base/util.h"
 
-#define MENU_CELL_RADIUS 6    // px, corners of the highlight
-#define MENU_CELL_TEXT_SIZE 2 // the default 6 x 8 font at 2x: 12 x 16 px a character
+#define MENU_CELL_RADIUS 6                         // px, corners of the highlight
+#define MENU_CELL_FONT (&fonts::FreeSansBold9pt7b) // M5GFX built-in, bold, proportional, ~13 px capitals
 
 struct MenuCell {
   const char *title;
@@ -45,11 +45,11 @@ void menu_cell_render(MenuCellRef cell, M5GFX *display, DeviceRect frame, bool h
   if (highlighted) {
     display->fillRoundRect(frame.x, frame.y, frame.width, frame.height, MENU_CELL_RADIUS, TFT_BLACK);
   }
-  display->setTextSize(MENU_CELL_TEXT_SIZE);
+  display->setFont(MENU_CELL_FONT);
   display->setTextColor(foreground, background);
   display->setTextDatum(middle_center);
   display->drawString(cell->title, frame.x + frame.width / 2, frame.y + frame.height / 2);
-  display->setTextSize(1); // the other layers draw at 1x
+  display->setFont(&fonts::Font0); // the other layers draw with the default font
 }
 
 void menu_cell_deinit(MenuCellRef cell) {

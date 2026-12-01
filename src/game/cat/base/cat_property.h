@@ -39,6 +39,15 @@ uint8_t cat_property_get_level(CatPropertyRef cat_property);
 // No-op if unchanged, and for NULL.
 void cat_property_set_level(CatPropertyRef cat_property, uint8_t level);
 
+// Back to the start: level 0, counting from now, nothing saved (doesn't touch flash: see cat_property_erase_all).
+// Calls did_change if the level was above 0. No-op for NULL.
+void cat_property_reset(CatPropertyRef cat_property);
+
+// Deletes everything the cat's properties keep in flash (the whole NVS namespace "cat", including keys no property
+// uses any more). Properties keep their levels in RAM and save them again on their next change or sleep: reset them
+// too for a fresh start.
+void cat_property_erase_all(void);
+
 // Call on every loop while awake: about every 10 s, adds the points of the time passed. No-op for NULL.
 void cat_property_update(CatPropertyRef cat_property);
 

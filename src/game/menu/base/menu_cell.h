@@ -24,7 +24,8 @@ const char *menu_cell_get_title(MenuCellRef cell);
 void menu_cell_select(MenuCellRef cell);
 
 // Draws the cell into frame on display, inside the caller's startWrite/endWrite: the title centred, black on white,
-// or white on a black rounded box when highlighted. Clears frame first. No-op if cell or display is NULL.
+// or white on a black rounded box when highlighted, in bold (M5GFX's FreeSansBold9pt7b). Clears frame first. No-op if
+// cell or display is NULL.
 void menu_cell_render(MenuCellRef cell, M5GFX *display, DeviceRect frame, bool highlighted);
 
 void menu_cell_deinit(MenuCellRef cell);

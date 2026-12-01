@@ -18,6 +18,11 @@ static void prv_menu_did_hide(void *context) {
   cat_mark_dirty(game->cat);
 }
 
+// From the menu's "reset (debug)" cell.
+static void prv_menu_did_select_reset(void *context) {
+  cat_reset(((GameRef)context)->cat);
+}
+
 GameRef game_init(GameOptions options) {
   GUARD_OPTIONS(options.device, "Game needs a device");
 
@@ -39,7 +44,11 @@ GameRef game_init(GameOptions options) {
 
   game->menu = menu_init(MenuOptions{
       .device = options.device,
-      .did_hide = prv_menu_did_hide,
+      .handlers =
+          MenuHandlers{
+              .did_hide = prv_menu_did_hide,
+              .did_select_reset = prv_menu_did_select_reset,
+          },
       .context = game,
   });
   GUARD_INIT(game->menu, game_deinit, game);

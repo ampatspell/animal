@@ -106,6 +106,32 @@ void cat_property_set_level(CatPropertyRef cat_property, uint8_t level) {
   prv_set_level(cat_property, level);
 }
 
+void cat_property_reset(CatPropertyRef cat_property) {
+  if (!cat_property) {
+    return;
+  }
+  cat_property->seconds = 0; // the next count starts from now
+  cat_property->needs_save = false;
+  uint8_t level = cat_property->level;
+  cat_property->level = 0;
+  LOG_INFO("Cat %s reset", cat_property->key);
+  prv_count(cat_property);
+  if (level != 0 && cat_property->did_change) {
+    cat_property->did_change(cat_property, cat_property->context);
+  }
+}
+
+void cat_property_erase_all(void) {
+  Preferences prefs;
+  if (!prefs.begin(PREFS_NAMESPACE, false)) {
+    LOG_ERROR("CatProperty: can't open preferences");
+    return;
+  }
+  bool ok = prefs.clear();
+  prefs.end();
+  LOG_INFO("Cat properties %s from flash", ok ? "erased" : "NOT erased");
+}
+
 void cat_property_update(CatPropertyRef cat_property) {
   if (!cat_property) {
     return;
