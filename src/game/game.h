@@ -27,9 +27,9 @@ void game_did_woke_up(GameRef game, DeviceWake wake);
 void game_update(GameRef game);
 
 // The board is about to deep-sleep (see RunloopSleep); passed on to the stats, the cat, the menu and the intro, and on
-// to their layers. Before an idle sleep it clears the screen with a full refresh and draws just the last frame of the
-// cat's mood in it, which stays on the e-ink while the board sleeps (a periodic sleep leaves the screen alone). It
-// sleeps when this returns. No-op for NULL.
+// to their layers. Before an idle sleep it clears the screen with a full refresh and draws her name at the top
+// (title_layer.h) and the last frame of the cat's mood in it, which stays on the e-ink while the board sleeps (a
+// periodic sleep leaves the screen alone). It sleeps when this returns. No-op for NULL.
 void game_will_go_to_sleep(GameRef game, RunloopSleep reason);
 
 void game_deinit(GameRef game);

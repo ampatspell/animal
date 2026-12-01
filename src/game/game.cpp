@@ -4,6 +4,7 @@
 #include "intro/intro.h"
 #include "menu/menu.h"
 #include "stats/stats.h"
+#include "title/title_layer.h"
 
 // The cat's levels the stats show, left to right.
 static const struct {
@@ -16,10 +17,11 @@ static const struct {
 
 struct Game {
   DeviceRef device;
-  StatsRef stats; // owned by the game
-  CatRef cat;     // owned by the game
-  MenuRef menu;   // owned by the game
-  IntroRef intro; // owned by the game
+  StatsRef stats;            // owned by the game
+  CatRef cat;                // owned by the game
+  MenuRef menu;              // owned by the game
+  IntroRef intro;            // owned by the game
+  TitleLayerRef title_layer; // her name on the sleep screen; owned by the game
 };
 
 // From the intro: it was finished and clears the screen, so the stats and the cat are drawn again.
@@ -126,6 +128,14 @@ GameRef game_init(GameOptions options) {
   });
   GUARD_INIT(game->intro, game_deinit, game);
 
+  DeviceSize display = device_get_display_size(options.device);
+  game->title_layer = title_layer_init(TitleLayerOptions{
+      .device = options.device,
+      .frame = DeviceRect{.x = 0, .y = 0, .width = display.width, .height = stats_get_height(game->stats)},
+      .title = "Mia",
+  });
+  GUARD_INIT(game->title_layer, game_deinit, game);
+
   return game;
 }
 
@@ -174,10 +184,11 @@ void game_update(GameRef game) {
   display->endWrite(); // refreshes the panel
 }
 
-// Inside the full refresh before an idle sleep: the last frame of the cat's mood, alone on the white screen.
+// Inside the full refresh before an idle sleep: her name at the top and the last frame of the cat's mood.
 static void prv_draw_sleep_screen(void *context) {
   GameRef game = (GameRef)context;
-  cat_draw_mood(game->cat); // joins the full refresh
+  title_layer_render(game->title_layer); // her name where the stats are while awake; joins the full refresh
+  cat_draw_mood(game->cat);
 }
 
 void game_will_go_to_sleep(GameRef game, RunloopSleep reason) {
@@ -202,6 +213,7 @@ void game_deinit(GameRef game) {
   if (!game) {
     return;
   }
+  title_layer_deinit(game->title_layer);
   intro_deinit(game->intro);
   menu_deinit(game->menu);
   cat_deinit(game->cat);
