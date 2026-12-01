@@ -1,6 +1,6 @@
 #pragma once
 
-#include "cat.h"
+#include "cat_spritesheet.h"
 #include <stdint.h>
 
 // The struct is CatAnimator because "CatAnimation" is already the animations' enum (cat_frames.h).
@@ -10,8 +10,8 @@ typedef struct CatAnimator *CatAnimationRef; // opaque: struct is only defined i
 typedef void (*CatAnimationHandler)(CatAnimation animation, void *context);
 
 typedef struct {
-  CatRef cat; // draws the frames; must not be NULL and must outlive the animation
-  int16_t x;  // top-left corner of the frames on the display, px
+  CatSpritesheetRef spritesheet; // draws the frames; must not be NULL and must outlive the animation
+  int16_t x;                     // top-left corner of the frames on the display, px
   int16_t y;
   CatAnimation animation; // the animation to start with (CAT_ANIMATION_IDLE if left 0)
   // Called from cat_animation_update when the last frame has had its time, before the first frame comes round again.
@@ -22,9 +22,9 @@ typedef struct {
 } CatAnimationOptions;
 
 // Plays the cat's animations at options.x, y, one frame every 400 ms, looping. Only cat_animation_update draws (each
-// frame with cat_render_frame, one partial refresh; call it inside your own startWrite/endWrite to draw more in the
-// same refresh); the other functions change what it draws next. Starts stopped on the first frame of options.animation.
-// Returns NULL if cat is NULL, the animation is out of range or allocation fails.
+// frame with cat_spritesheet_render_frame, one partial refresh; call it inside your own startWrite/endWrite to draw
+// more in the same refresh); the other functions change what it draws next. Starts stopped on the first frame of
+// options.animation. Returns NULL if spritesheet is NULL, the animation is out of range or allocation fails.
 CatAnimationRef cat_animation_init(CatAnimationOptions options);
 
 // Like cat_animation_init, but plays the cat centred on its device's display; options.x and y are ignored.

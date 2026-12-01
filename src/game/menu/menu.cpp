@@ -1,0 +1,70 @@
+#include "menu.h"
+#include "../../base/util.h"
+#include "menu_layer.h"
+
+struct Menu {
+  MenuLayerRef menu_layer; // owned by the menu
+  MenuDidHideHandler did_hide;
+  void *context;
+};
+
+// From the "close menu" cell.
+static void prv_did_select_close(MenuCellRef cell, void *context) {
+  MenuRef menu = (MenuRef)context;
+  menu_layer_set_visible(menu->menu_layer, false);
+  if (menu->did_hide) {
+    menu->did_hide(menu->context);
+  }
+}
+
+MenuRef menu_init(MenuOptions options) {
+  GUARD_OPTIONS(options.device, "Menu needs a device");
+  ALLOC_REF(MenuRef, menu);
+  menu->did_hide = options.did_hide;
+  menu->context = options.context;
+
+  menu->menu_layer = menu_layer_init(MenuLayerOptions{.device = options.device});
+  GUARD_INIT(menu->menu_layer, menu_deinit, menu);
+
+  MenuCellRef close = menu_cell_init(MenuCellOptions{
+      .title = "close menu",
+      .on_select = prv_did_select_close,
+      .context = menu,
+  });
+  GUARD_INIT(menu_layer_add_cell(menu->menu_layer, close), menu_deinit, menu);
+
+  return menu;
+}
+
+bool menu_is_visible(MenuRef menu) {
+  return menu && menu_layer_is_visible(menu->menu_layer);
+}
+
+void menu_update(MenuRef menu) {
+  if (!menu) {
+    return;
+  }
+  menu_layer_update(menu->menu_layer); // reads the dial, then draws
+}
+
+void menu_did_woke_up(MenuRef menu, DeviceWake wake) {
+  if (!menu) {
+    return;
+  }
+  menu_layer_did_woke_up(menu->menu_layer, wake);
+}
+
+void menu_will_go_to_sleep(MenuRef menu, RunloopSleep reason) {
+  if (!menu) {
+    return;
+  }
+  menu_layer_will_go_to_sleep(menu->menu_layer, reason);
+}
+
+void menu_deinit(MenuRef menu) {
+  if (!menu) {
+    return;
+  }
+  menu_layer_deinit(menu->menu_layer);
+  free(menu);
+}

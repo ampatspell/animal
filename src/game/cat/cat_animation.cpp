@@ -5,7 +5,7 @@
 #define FRAME_MS 400 // how long each frame stays on screen; the e-ink can't refresh faster than ~320 ms
 
 struct CatAnimator {
-  CatRef cat;
+  CatSpritesheetRef spritesheet;
   int16_t x; // top-left on the display, px
   int16_t y;
   CatAnimation animation;
@@ -18,11 +18,11 @@ struct CatAnimator {
 };
 
 CatAnimationRef cat_animation_init(CatAnimationOptions options) {
-  GUARD_OPTIONS(options.cat, "CatAnimation needs a cat");
+  GUARD_OPTIONS(options.spritesheet, "CatAnimation needs a spritesheet");
   GUARD_OPTIONS((unsigned)options.animation < CAT_ANIMATION_COUNT, "CatAnimation %d out of range",
                 (int)options.animation);
   ALLOC_REF(CatAnimationRef, cat_animation);
-  cat_animation->cat = options.cat;
+  cat_animation->spritesheet = options.spritesheet;
   cat_animation->x = options.x;
   cat_animation->y = options.y;
   cat_animation->animation = options.animation;
@@ -34,9 +34,9 @@ CatAnimationRef cat_animation_init(CatAnimationOptions options) {
 }
 
 CatAnimationRef cat_animation_init_centered(CatAnimationOptions options) {
-  GUARD_OPTIONS(options.cat, "CatAnimation needs a cat");
-  DeviceSize display = device_get_display_size(cat_get_device(options.cat));
-  DeviceSize cat = cat_get_size(options.cat);
+  GUARD_OPTIONS(options.spritesheet, "CatAnimation needs a spritesheet");
+  DeviceSize display = device_get_display_size(cat_spritesheet_get_device(options.spritesheet));
+  DeviceSize cat = cat_spritesheet_get_size(options.spritesheet);
   options.x = (int16_t)((display.width - cat.width) / 2);
   options.y = (int16_t)((display.height - cat.height) / 2);
   return cat_animation_init(options);
@@ -60,8 +60,8 @@ void cat_animation_update(CatAnimationRef cat_animation) {
       cat_animation->frame = (cat_animation->frame + 1) % CAT_FRAME_COUNT;
     }
   }
-  cat_render_frame(cat_animation->cat, cat_animation->animation, cat_animation->frame, cat_animation->x,
-                   cat_animation->y);
+  cat_spritesheet_render_frame(cat_animation->spritesheet, cat_animation->animation, cat_animation->frame,
+                               cat_animation->x, cat_animation->y);
   cat_animation->needs_render = false;
   cat_animation->frame_started_ms = millis();
 }

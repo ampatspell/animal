@@ -1,23 +1,34 @@
 #pragma once
 
 #include "../../base/device.h"
+#include "../../base/runloop.h"
+#include "menu_cell.h"
 
 typedef struct MenuLayer *MenuLayerRef; // opaque: struct is only defined in menu_layer.cpp
 
 typedef struct {
-  DeviceRef device; // draws on its display; must not be NULL and must outlive the layer
+  DeviceRef device; // draws on its display and reads its dial; must not be NULL and must outlive the layer
 } MenuLayerOptions;
 
+// Most cells a menu holds (menu_layer_add_cell).
+#define MENU_LAYER_MAX_CELLS 6
+
 // The game's menu: a box over most of the display (all but a 12 px margin), drawn on top of the other layers while
-// it's visible. Starts hidden. Contents not decided yet: for now it draws a placeholder, a double border and the label
-// "menu", and reads no buttons. Only menu_layer_update draws (one partial refresh, in the display's current EPD mode),
-// only inside its frame. It doesn't keep what was under it: on hiding it clears its frame to white, and whoever drew
-// there redraws (the game marks its other layers dirty and doesn't update them while the menu is visible). Returns NULL
-// if device is NULL or allocation fails.
+// it's visible: a double border and its cells (menu_cell.h) stacked from the top, one of them highlighted. Starts
+// hidden, with no cells and the first cell highlighted; menu_layer_add_cell adds them. It reads
+// the dial in menu_layer_update: while hidden, pressing shows the menu; while shown, rolling moves the highlight
+// (wrapping around) and pressing selects the highlighted cell. Only menu_layer_update draws (one partial refresh, in
+// the display's current EPD mode), only inside its frame. It doesn't keep what was under it: on hiding it clears its
+// frame to white, and whoever drew there redraws (the game marks the other layers dirty and doesn't update them while
+// the menu is visible). Returns NULL if device is NULL or allocation fails.
 MenuLayerRef menu_layer_init(MenuLayerOptions options);
 
 // The area it draws in, px. All 0 for NULL.
 DeviceRect menu_layer_get_frame(MenuLayerRef menu_layer);
+
+// Adds cell below the others; the menu owns it from now on and deinits it with itself. Returns false (and deinits
+// cell) if the menu already has MENU_LAYER_MAX_CELLS, and for a NULL menu_layer or cell.
+bool menu_layer_add_cell(MenuLayerRef menu_layer, MenuCellRef cell);
 
 // Shown or hidden; false for NULL.
 bool menu_layer_is_visible(MenuLayerRef menu_layer);
@@ -26,8 +37,16 @@ bool menu_layer_is_visible(MenuLayerRef menu_layer);
 // for NULL.
 void menu_layer_set_visible(MenuLayerRef menu_layer, bool visible);
 
-// Call on every loop while awake, before the layers under it: draws the menu if it was just shown, clears its frame
-// if it was just hidden, otherwise draws nothing. No-op for NULL.
+// Call on every loop while awake, after the buttons were read and before the layers under it: handles the dial, then
+// draws the menu if it was just shown or its highlight
+// moved, clears its frame if it was just hidden, otherwise draws nothing. No-op for NULL.
 void menu_layer_update(MenuLayerRef menu_layer);
+
+// The board started or woke up (see DeviceWake); passed on from game_did_woke_up. Nothing to do yet. No-op for NULL.
+void menu_layer_did_woke_up(MenuLayerRef menu_layer, DeviceWake wake);
+
+// The board is about to deep-sleep (see RunloopSleep); passed on from game_will_go_to_sleep. Nothing to do yet.
+// No-op for NULL.
+void menu_layer_will_go_to_sleep(MenuLayerRef menu_layer, RunloopSleep reason);
 
 void menu_layer_deinit(MenuLayerRef menu_layer);

@@ -1,0 +1,29 @@
+#pragma once
+
+#include "../../base/device.h"
+#include "../../base/runloop.h"
+
+typedef struct Stats *StatsRef; // opaque: struct is only defined in stats.cpp
+
+typedef struct {
+  DeviceRef device; // draws on its display; must not be NULL and must outlive the stats
+} StatsOptions;
+
+// The pet's stats. Owns the stats layer (stats_layer.h), which shows them in a strip across the top of the display.
+// stats_init draws nothing; stats_update draws. Returns NULL if device is NULL or allocation fails.
+StatsRef stats_init(StatsOptions options);
+
+// Call on every loop while awake and not covered by the menu: draws the layer when it has to. No-op for NULL.
+void stats_update(StatsRef stats);
+
+// Its layer has to be drawn again (something drew over it): the next stats_update draws it. No-op for NULL.
+void stats_mark_dirty(StatsRef stats);
+
+// The board started or woke up (see DeviceWake); passed on from game_did_woke_up to its layer. No-op for NULL.
+void stats_did_woke_up(StatsRef stats, DeviceWake wake);
+
+// The board is about to deep-sleep (see RunloopSleep); passed on from game_will_go_to_sleep to its layer. No-op for
+// NULL.
+void stats_will_go_to_sleep(StatsRef stats, RunloopSleep reason);
+
+void stats_deinit(StatsRef stats);

@@ -1,0 +1,39 @@
+#pragma once
+
+#include "../../base/device.h"
+#include "../../base/runloop.h"
+
+typedef struct Menu *MenuRef; // opaque: struct is only defined in menu.cpp
+
+// The menu was hidden ("close menu" selected); its frame is cleared on the next menu_update, so what was under it has
+// to be drawn again. context is MenuOptions.context.
+typedef void (*MenuDidHideHandler)(void *context);
+
+typedef struct {
+  DeviceRef device;            // draws on its display and reads its dial; must not be NULL and must outlive the menu
+  MenuDidHideHandler did_hide; // may be NULL
+  void *context;               // handed to did_hide
+} MenuOptions;
+
+// The game's menu. Owns the menu layer (menu_layer.h), a box over most of the display, and gives it its cells, for
+// now just "close menu". The layer reads the dial: while hidden, pressing it shows the menu; while shown, rolling it
+// moves the highlight and pressing selects the highlighted cell ("close menu" hides it and calls did_hide). Starts
+// hidden. menu_init draws nothing; menu_update draws. Returns NULL if device is NULL or allocation fails.
+MenuRef menu_init(MenuOptions options);
+
+// Shown or hidden; false for NULL.
+bool menu_is_visible(MenuRef menu);
+
+// Call on every loop while awake, after the buttons were read and before the layers under it: the layer handles the
+// dial, then draws the menu if it was just shown or its highlight moved, or clears its frame if it was just hidden.
+// No-op for NULL.
+void menu_update(MenuRef menu);
+
+// The board started or woke up (see DeviceWake); passed on from game_did_woke_up to its layer. No-op for NULL.
+void menu_did_woke_up(MenuRef menu, DeviceWake wake);
+
+// The board is about to deep-sleep (see RunloopSleep); passed on from game_will_go_to_sleep to its layer. No-op for
+// NULL.
+void menu_will_go_to_sleep(MenuRef menu, RunloopSleep reason);
+
+void menu_deinit(MenuRef menu);

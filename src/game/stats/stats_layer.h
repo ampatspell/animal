@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../../base/device.h"
+#include "../../base/runloop.h"
 
 typedef struct StatsLayer *StatsLayerRef; // opaque: struct is only defined in stats_layer.cpp
 
@@ -22,5 +23,12 @@ void stats_layer_update(StatsLayerRef stats_layer);
 
 // The layer has to be drawn again (something drew over it): the next stats_layer_update draws it. No-op for NULL.
 void stats_layer_mark_dirty(StatsLayerRef stats_layer);
+
+// The board started or woke up (see DeviceWake); passed on from game_did_woke_up. Nothing to do yet. No-op for NULL.
+void stats_layer_did_woke_up(StatsLayerRef stats_layer, DeviceWake wake);
+
+// The board is about to deep-sleep (see RunloopSleep); passed on from game_will_go_to_sleep. Nothing to do yet.
+// No-op for NULL.
+void stats_layer_will_go_to_sleep(StatsLayerRef stats_layer, RunloopSleep reason);
 
 void stats_layer_deinit(StatsLayerRef stats_layer);

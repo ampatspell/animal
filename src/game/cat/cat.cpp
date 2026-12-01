@@ -1,85 +1,53 @@
 #include "cat.h"
 #include "../../base/util.h"
-
-#define CAT_MAX_SCALE 3
+#include "cat_layer.h"
 
 struct Cat {
-  DeviceRef device;
-  uint8_t scale;
-  uint16_t size;   // drawn width and height, px
-  uint16_t stride; // bytes per row of pixels
-  uint8_t *pixels; // the frame scaled up, for drawBitmap: rows MSB-first, 1 = black; stride * size bytes
+  CatLayerRef cat_layer; // owned by the cat
 };
-
-// Scales frame up into cat->pixels: every frame pixel becomes scale x scale.
-static void prv_scale(CatRef cat, const uint8_t *frame) {
-  memset(cat->pixels, 0, (size_t)cat->stride * cat->size);
-  for (int y = 0; y < CAT_FRAME_HEIGHT; y++) {
-    const uint8_t *in = frame + y * CAT_FRAME_STRIDE;
-    uint8_t *out = cat->pixels + (size_t)y * cat->scale * cat->stride;
-    for (int x = 0; x < CAT_FRAME_WIDTH; x++) {
-      if (!(in[x / 8] & (0x80 >> (x % 8)))) {
-        continue;
-      }
-      for (int k = 0; k < cat->scale; k++) {
-        int px = x * cat->scale + k;
-        out[px / 8] |= 0x80 >> (px % 8);
-      }
-    }
-    for (int k = 1; k < cat->scale; k++) {
-      memcpy(out + k * cat->stride, out, cat->stride);
-    }
-  }
-}
 
 CatRef cat_init(CatOptions options) {
   GUARD_OPTIONS(options.device, "Cat needs a device");
-  GUARD_OPTIONS(options.scale >= 1 && options.scale <= CAT_MAX_SCALE, "Cat scale must be 1-%d, not %d", CAT_MAX_SCALE,
-                options.scale);
   ALLOC_REF(CatRef, cat);
-  cat->device = options.device;
-  cat->scale = options.scale;
-  cat->size = CAT_FRAME_WIDTH * options.scale;
-  cat->stride = (cat->size + 7) / 8;
-  cat->pixels = (uint8_t *)malloc((size_t)cat->stride * cat->size);
-  if (!cat->pixels) {
-    LOG_ERROR("Failed to allocate Cat pixels");
-    cat_deinit(cat);
-    return NULL;
-  }
+
+  cat->cat_layer = cat_layer_init(CatLayerOptions{.device = options.device});
+  GUARD_INIT(cat->cat_layer, cat_deinit, cat);
 
   return cat;
 }
 
-DeviceRef cat_get_device(CatRef cat) {
+void cat_update(CatRef cat) {
   if (!cat) {
-    return NULL;
-  }
-  return cat->device;
-}
-
-DeviceSize cat_get_size(CatRef cat) {
-  if (!cat) {
-    return DeviceSize{};
-  }
-  return DeviceSize{.width = cat->size, .height = cat->size};
-}
-
-void cat_render_frame(CatRef cat, CatAnimation animation, uint8_t frame, int16_t x, int16_t y) {
-  if (!cat || (unsigned)animation >= CAT_ANIMATION_COUNT || frame >= CAT_FRAME_COUNT) {
     return;
   }
-  prv_scale(cat, cat_frames[animation][frame]);
-  M5GFX *display = device_get_display(cat->device);
-  display->startWrite();
-  display->drawBitmap(x, y, cat->pixels, cat->size, cat->size, TFT_BLACK, TFT_WHITE);
-  display->endWrite(); // refreshes the panel, unless the caller has a startWrite open
+  cat_layer_update(cat->cat_layer);
+}
+
+void cat_mark_dirty(CatRef cat) {
+  if (!cat) {
+    return;
+  }
+  cat_layer_mark_dirty(cat->cat_layer);
+}
+
+void cat_did_woke_up(CatRef cat, DeviceWake wake) {
+  if (!cat) {
+    return;
+  }
+  cat_layer_did_woke_up(cat->cat_layer, wake);
+}
+
+void cat_will_go_to_sleep(CatRef cat, RunloopSleep reason) {
+  if (!cat) {
+    return;
+  }
+  cat_layer_will_go_to_sleep(cat->cat_layer, reason);
 }
 
 void cat_deinit(CatRef cat) {
   if (!cat) {
     return;
   }
-  free(cat->pixels);
+  cat_layer_deinit(cat->cat_layer);
   free(cat);
 }

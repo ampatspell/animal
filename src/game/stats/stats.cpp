@@ -1,0 +1,53 @@
+#include "stats.h"
+#include "../../base/util.h"
+#include "stats_layer.h"
+
+struct Stats {
+  StatsLayerRef stats_layer; // owned by the stats
+};
+
+StatsRef stats_init(StatsOptions options) {
+  GUARD_OPTIONS(options.device, "Stats needs a device");
+  ALLOC_REF(StatsRef, stats);
+
+  stats->stats_layer = stats_layer_init(StatsLayerOptions{.device = options.device});
+  GUARD_INIT(stats->stats_layer, stats_deinit, stats);
+
+  return stats;
+}
+
+void stats_update(StatsRef stats) {
+  if (!stats) {
+    return;
+  }
+  stats_layer_update(stats->stats_layer);
+}
+
+void stats_mark_dirty(StatsRef stats) {
+  if (!stats) {
+    return;
+  }
+  stats_layer_mark_dirty(stats->stats_layer);
+}
+
+void stats_did_woke_up(StatsRef stats, DeviceWake wake) {
+  if (!stats) {
+    return;
+  }
+  stats_layer_did_woke_up(stats->stats_layer, wake);
+}
+
+void stats_will_go_to_sleep(StatsRef stats, RunloopSleep reason) {
+  if (!stats) {
+    return;
+  }
+  stats_layer_will_go_to_sleep(stats->stats_layer, reason);
+}
+
+void stats_deinit(StatsRef stats) {
+  if (!stats) {
+    return;
+  }
+  stats_layer_deinit(stats->stats_layer);
+  free(stats);
+}

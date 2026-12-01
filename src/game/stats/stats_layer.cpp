@@ -55,6 +55,18 @@ void stats_layer_mark_dirty(StatsLayerRef stats_layer) {
   stats_layer->needs_render = true;
 }
 
+void stats_layer_did_woke_up(StatsLayerRef stats_layer, DeviceWake wake) {
+  if (!stats_layer) {
+    return;
+  }
+}
+
+void stats_layer_will_go_to_sleep(StatsLayerRef stats_layer, RunloopSleep reason) {
+  if (!stats_layer) {
+    return;
+  }
+}
+
 void stats_layer_deinit(StatsLayerRef stats_layer) {
   if (!stats_layer) {
     return;
