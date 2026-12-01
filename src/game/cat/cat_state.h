@@ -114,13 +114,13 @@ bool cat_state_wake_up(CatStateRef cat_state);
 CatAnimation cat_state_get_mood(CatStateRef cat_state);
 
 // Passed on from cat_update: on every loop while awake, also while the menu is shown. Passes it on to the levels
-// (about every 10 s they add the points of the time passed), then poops if the potty is full (calls did_poop). No-op
-// for NULL.
+// (about every 10 s they add the points of the time passed), then poops if the potty is full (calls did_poop), and logs
+// all levels on one line if any changed. No-op for NULL.
 void cat_state_update(CatStateRef cat_state);
 
 // The board started or woke up (see DeviceWake); passed on from cat_device_did_woke_up. The levels add the points of
 // the time it was asleep or off, then it poops if the potty is full (once, however long it was; calls
-// did_poop). No-op for NULL.
+// did_poop), and logs all levels on one line. No-op for NULL.
 void cat_state_device_did_woke_up(CatStateRef cat_state, DeviceWake wake);
 
 // The board is about to deep-sleep (see RunloopSleep); passed on from cat_device_will_go_to_sleep. The levels save what

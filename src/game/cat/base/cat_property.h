@@ -54,6 +54,9 @@ typedef struct {
 // CAT_PROPERTY_MAX_LEVEL or allocation fails.
 CatPropertyRef cat_property_init(CatPropertyOptions options);
 
+// Its key (CatPropertyOptions.key), e.g. for logging. NULL for NULL.
+const char *cat_property_get_key(CatPropertyRef cat_property);
+
 // The level, 0 to CAT_PROPERTY_MAX_LEVEL. 0 for NULL.
 uint8_t cat_property_get_level(CatPropertyRef cat_property);
 

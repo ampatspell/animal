@@ -17,12 +17,28 @@ struct CatState {
   CatPropertyRef properties[CAT_STATE_COUNT]; // one per CatStateLevel; owned by the state
   CatStateHandlers handlers;
   void *context;
-  bool asleep; // what did_fall_asleep / did_woke_up last said (or what was loaded)
+  bool asleep;    // what did_fall_asleep / did_woke_up last said (or what was loaded)
+  bool needs_log; // a level changed since the last log line
 };
+
+// Logs every level on one line, e.g. "Cat food 80, water 45, fun 30, love 50, potty 20, mess 0, sleepiness 12
+// (awake)".
+static void prv_log(CatStateRef cat_state) {
+  char line[160];
+  size_t length = snprintf(line, sizeof(line), "Cat");
+  for (uint8_t i = 0; i < CAT_STATE_COUNT && length < sizeof(line); i++) {
+    CatPropertyRef property = cat_state->properties[i];
+    length += snprintf(line + length, sizeof(line) - length, "%s %s %d", i > 0 ? "," : "",
+                       cat_property_get_key(property), cat_property_get_level(property));
+  }
+  LOG_INFO("%s (%s)", line, cat_state->asleep ? "asleep" : "awake");
+  cat_state->needs_log = false;
+}
 
 // From any property: a level changed.
 static void prv_property_did_change(CatPropertyRef cat_property, void *context) {
   CatStateRef cat_state = (CatStateRef)context;
+  cat_state->needs_log = true;
   if (cat_state->handlers.did_change) {
     cat_state->handlers.did_change(cat_state, cat_state->context);
   }
@@ -284,6 +300,9 @@ void cat_state_update(CatStateRef cat_state) {
     cat_property_update(cat_state->properties[i]);
   }
   prv_poop_if_needed(cat_state);
+  if (cat_state->needs_log) { // also catches changes from care actions since the last update
+    prv_log(cat_state);
+  }
 }
 
 void cat_state_device_did_woke_up(CatStateRef cat_state, DeviceWake wake) {
@@ -294,6 +313,7 @@ void cat_state_device_did_woke_up(CatStateRef cat_state, DeviceWake wake) {
     cat_property_device_did_woke_up(cat_state->properties[i], wake);
   }
   prv_poop_if_needed(cat_state);
+  prv_log(cat_state); // every wake-up, changed or not
 }
 
 void cat_state_device_will_go_to_sleep(CatStateRef cat_state, RunloopSleep reason) {

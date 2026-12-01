@@ -85,9 +85,6 @@ static void prv_apply(CatPropertyRef cat_property, uint32_t seconds, uint8_t lev
   if (turned) {
     LOG_INFO("Cat %s turned round, now going %s", cat_property->key, down ? "down" : "up");
   }
-  if (changed) {
-    LOG_INFO("Cat %s level %d", cat_property->key, level);
-  }
   prv_save(cat_property);
   if (cat_property->did_change) {
     cat_property->did_change(cat_property, cat_property->context);
@@ -149,6 +146,13 @@ CatPropertyRef cat_property_init(CatPropertyOptions options) {
   cat_property->level = options.default_level; // kept if nothing is saved
   prv_load(cat_property);
   return cat_property;
+}
+
+const char *cat_property_get_key(CatPropertyRef cat_property) {
+  if (!cat_property) {
+    return NULL;
+  }
+  return cat_property->key;
 }
 
 uint8_t cat_property_get_level(CatPropertyRef cat_property) {
@@ -224,8 +228,6 @@ void cat_property_device_did_woke_up(CatPropertyRef cat_property, DeviceWake wak
   }
   cat_property->checked_ms = millis();
   prv_count(cat_property);
-  LOG_INFO("Cat %s level %d%s", cat_property->key, cat_property->level,
-           cat_property->counting_down ? " (going down)" : "");
 }
 
 void cat_property_device_will_go_to_sleep(CatPropertyRef cat_property, RunloopSleep reason) {
