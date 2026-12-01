@@ -6,7 +6,7 @@ typedef struct Runloop *RunloopRef; // opaque: struct is only defined in runloop
 
 // Why the board is about to deep-sleep.
 typedef enum {
-  RUNLOOP_SLEEP_IDLE,     // no button activity for 30 s; the screen is cleared before sleeping
+  RUNLOOP_SLEEP_IDLE,     // no button activity for 30 s; will_go_to_sleep draws what the screen shows while asleep
   RUNLOOP_SLEEP_PERIODIC, // back to sleep after a timer wake-up (did_woke_up with DEVICE_WAKE_TIMER); screen untouched
 } RunloopSleep;
 
@@ -31,7 +31,8 @@ typedef struct {
 } RunloopOptions;
 
 // Keeps the board awake only while it's used, to save battery. Any button activity (press, hold or release) keeps
-// it awake; after 30 s without any it clears the screen and deep-sleeps until the dial is pressed or 5 minutes pass.
+// it awake; after 30 s without any it deep-sleeps (will_go_to_sleep first: the
+// e-ink keeps whatever it leaves on screen) until the dial is pressed or 5 minutes pass.
 // The first runloop_update calls did_woke_up; after a timer wake-up the board then goes straight back to sleep; check
 // device_get_wake before drawing at startup, so a timer wake-up doesn't touch the screen. Deep sleep restarts the
 // sketch on waking, so runloop_update normally doesn't return when it sleeps; if sleep can't be armed it carries on

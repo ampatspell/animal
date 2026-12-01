@@ -24,14 +24,11 @@ static bool prv_buttons_active(const DeviceButtons *buttons) {
   return false;
 }
 
-// Tells the handler, then deep-sleeps until the dial is pressed or RUNLOOP_WAKE_S pass (an idle sleep clears the
-// screen first); normally never returns (waking restarts the sketch).
+// Tells the handler (which leaves the screen as it should look while asleep), then deep-sleeps until the dial is
+// pressed or RUNLOOP_WAKE_S pass; normally never returns (waking restarts the sketch).
 static void prv_deep_sleep(RunloopRef runloop, RunloopSleep reason) {
   if (runloop->handlers.will_go_to_sleep) {
     runloop->handlers.will_go_to_sleep(reason, runloop->context);
-  }
-  if (reason == RUNLOOP_SLEEP_IDLE) {
-    device_full_refresh(runloop->device, NULL, NULL);
   }
   device_deep_sleep(runloop->device, RUNLOOP_WAKE_S);
   // still awake: sleep couldn't be armed

@@ -51,6 +51,10 @@ void cat_update(CatRef cat);
 // (the animation only moves on while this is called). No-op for NULL.
 void cat_draw(CatRef cat);
 
+// Draws the last frame of the animation for her mood (cat_state_get_mood) in her place right away, e.g. as the
+// picture left on the e-ink while the board sleeps; doesn't change what's playing. No-op for NULL.
+void cat_draw_mood(CatRef cat);
+
 // Its layer has to be drawn again (something drew over it): the next cat_draw draws it. No-op for NULL.
 void cat_mark_dirty(CatRef cat);
 

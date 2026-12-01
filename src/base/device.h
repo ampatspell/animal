@@ -73,6 +73,12 @@ typedef struct {
   uint16_t height;
 } DeviceSize;
 
+// A point on the display, px.
+typedef struct {
+  int16_t x;
+  int16_t y;
+} DevicePoint;
+
 // An area on the display, px.
 typedef struct {
   int16_t x; // top-left corner

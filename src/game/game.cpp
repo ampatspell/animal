@@ -70,7 +70,8 @@ static void prv_menu_did_select(MenuAction action, void *context) {
 
 // From the menu as it opens: which actions are in it now.
 static bool prv_menu_can_select(MenuAction action, void *context) {
-  CatRef cat = ((GameRef)context)->cat;
+  GameRef game = (GameRef)context;
+  CatRef cat = game->cat;
   switch (action) {
   case MENU_ACTION_WAKE_UP:
     return cat_is_asleep(cat);
@@ -173,6 +174,12 @@ void game_update(GameRef game) {
   display->endWrite(); // refreshes the panel
 }
 
+// Inside the full refresh before an idle sleep: the last frame of the cat's mood, alone on the white screen.
+static void prv_draw_sleep_screen(void *context) {
+  GameRef game = (GameRef)context;
+  cat_draw_mood(game->cat); // joins the full refresh
+}
+
 void game_will_go_to_sleep(GameRef game, RunloopSleep reason) {
   if (!game) {
     return;
@@ -186,6 +193,9 @@ void game_will_go_to_sleep(GameRef game, RunloopSleep reason) {
   cat_device_will_go_to_sleep(game->cat, reason);
   menu_device_will_go_to_sleep(game->menu, reason);
   intro_device_will_go_to_sleep(game->intro, reason);
+  if (reason == RUNLOOP_SLEEP_IDLE) {
+    device_full_refresh(game->device, prv_draw_sleep_screen, game); // stays on the e-ink while the board sleeps
+  }
 }
 
 void game_deinit(GameRef game) {

@@ -164,6 +164,13 @@ void cat_draw(CatRef cat) {
   cat_layer_draw(cat->cat_layer);
 }
 
+void cat_draw_mood(CatRef cat) {
+  if (!cat) {
+    return;
+  }
+  cat_layer_draw_still(cat->cat_layer, cat_state_get_mood(cat->cat_state), CAT_FRAME_COUNT - 1);
+}
+
 void cat_mark_dirty(CatRef cat) {
   if (!cat) {
     return;

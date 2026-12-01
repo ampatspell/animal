@@ -38,6 +38,10 @@ bool cat_layer_play(CatLayerRef cat_layer, CatAnimation animation, uint8_t times
 // if out of range or NULL.
 void cat_layer_loop(CatLayerRef cat_layer, CatAnimation animation);
 
+// Draws frame `frame` of animation in the cat's place right away (cat_spritesheet_render_frame: one partial refresh,
+// or part of the caller's), outside the animation: what's playing isn't changed. No-op if out of range, and for NULL.
+void cat_layer_draw_still(CatLayerRef cat_layer, CatAnimation animation, uint8_t frame);
+
 // The layer has to be drawn again (something drew over it): the next cat_layer_draw draws the cat. No-op for NULL.
 void cat_layer_mark_dirty(CatLayerRef cat_layer);
 

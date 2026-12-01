@@ -44,12 +44,14 @@ static void prv_hide(MenuRef menu) {
 
 // From the layer: the top button closes the menu.
 static void prv_on_back(void *context) {
-  prv_hide((MenuRef)context);
+  MenuRef menu = (MenuRef)context;
+  prv_hide(menu);
 }
 
 // From the "close menu" item.
 static void prv_did_select_close(MenuItemRef item, void *context) {
-  prv_hide((MenuRef)context);
+  MenuRef menu = (MenuRef)context;
+  prv_hide(menu);
 }
 
 // From an action's item.

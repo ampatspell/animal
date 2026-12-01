@@ -10,6 +10,7 @@ struct CatLayer {
   DeviceRect frame;
   CatSpritesheetRef spritesheet; // draws the cat at 2x; owned by the layer
   CatAnimationQueueRef queue;    // plays it; owned by the layer
+  DevicePoint cat_origin;        // top-left of the cat on the display, px (centred in the frame)
 };
 
 CatLayerRef cat_layer_init(CatLayerOptions options) {
@@ -31,11 +32,15 @@ CatLayerRef cat_layer_init(CatLayerOptions options) {
     return NULL;
   }
   cat_layer->frame = frame;
+  cat_layer->cat_origin = DevicePoint{
+      .x = (int16_t)(frame.x + (frame.width - cat.width) / 2),
+      .y = (int16_t)(frame.y + (frame.height - cat.height) / 2),
+  };
 
   cat_layer->queue = cat_animation_queue_init(CatAnimationQueueOptions{
       .spritesheet = cat_layer->spritesheet,
-      .x = (int16_t)(frame.x + (frame.width - cat.width) / 2),
-      .y = (int16_t)(frame.y + (frame.height - cat.height) / 2),
+      .x = cat_layer->cat_origin.x,
+      .y = cat_layer->cat_origin.y,
       .animation = CAT_ANIMATION_IDLE,
       .choose_looping = options.choose_looping,
       .context = options.context,
@@ -73,6 +78,14 @@ void cat_layer_loop(CatLayerRef cat_layer, CatAnimation animation) {
     return;
   }
   cat_animation_queue_loop(cat_layer->queue, animation);
+}
+
+void cat_layer_draw_still(CatLayerRef cat_layer, CatAnimation animation, uint8_t frame) {
+  if (!cat_layer) {
+    return;
+  }
+  cat_spritesheet_render_frame(cat_layer->spritesheet, animation, frame, cat_layer->cat_origin.x,
+                               cat_layer->cat_origin.y);
 }
 
 void cat_layer_mark_dirty(CatLayerRef cat_layer) {
