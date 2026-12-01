@@ -1,6 +1,6 @@
 #include "menu.h"
 #include "../../base/util.h"
-#include "menu_layer.h"
+#include "base/menu_layer.h"
 
 #define MENU_MARGIN 12 // px between the menu and the display's edges
 

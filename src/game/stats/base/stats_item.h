@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../../base/device.h"
-#include "../cat/cat_property.h"
+#include "../../../base/device.h"
+#include "../../cat/base/cat_property.h"
 
 typedef struct StatsItem *StatsItemRef; // opaque: struct is only defined in stats_item.cpp
 

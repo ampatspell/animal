@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../../base/device.h"
-#include "../../base/runloop.h"
+#include "../../../base/device.h"
+#include "../../../base/runloop.h"
 
 typedef struct CatLayer *CatLayerRef; // opaque: struct is only defined in cat_layer.cpp
 

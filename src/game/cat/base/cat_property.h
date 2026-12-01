@@ -1,8 +1,8 @@
 #pragma once
 
-#include "../../base/clock.h"
-#include "../../base/device.h"
-#include "../../base/runloop.h"
+#include "../../../base/clock.h"
+#include "../../../base/device.h"
+#include "../../../base/runloop.h"
 #include <stdint.h>
 
 typedef struct CatProperty *CatPropertyRef; // opaque: struct is only defined in cat_property.cpp

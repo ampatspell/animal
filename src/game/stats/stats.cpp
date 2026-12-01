@@ -1,6 +1,6 @@
 #include "stats.h"
 #include "../../base/util.h"
-#include "stats_layer.h"
+#include "base/stats_layer.h"
 
 #define STATS_HEIGHT 36 // px, the strip across the top of the display
 

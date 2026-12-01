@@ -5,7 +5,7 @@
 """A cute chibi tabby cat in Game Boy pixel-art style: 1-bit, 64 x 64 frames, lightly dithered, animated.
 
   uv run tools/cat.py                      # writes tools/reference/cat-sheet.png
-                                           #   and src/game/cat/cat_frames.{h,cpp} (the frames for the firmware)
+                                           #   and src/game/cat/base/cat_frames.{h,cpp} (the frames for the firmware)
   uv run tools/cat.py --preview p.png      # + labelled 3x preview of the sheet
   uv run tools/cat.py --gif anim.gif       # + every state animating side by side
   uv run tools/cat.py --scale 8            # nearest-neighbour upscale the sheet
@@ -864,7 +864,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ref = Path(__file__).parent / "reference"
     ap.add_argument("--sheet", default=str(ref / "cat-sheet.png"), help="every state, every frame")
-    ap.add_argument("--code", default=str(Path(__file__).resolve().parent.parent / "src" / "game" / "cat" / "cat_frames"),
+    ap.add_argument("--code", default=str(Path(__file__).resolve().parent.parent / "src" / "game" / "cat" / "base" / "cat_frames"),
                     help="C output path without extension (.h + .cpp)")
     ap.add_argument("--scale", type=int, default=1, help="nearest-neighbour upscale factor for the sheet")
     ap.add_argument("--preview", help="also write a labelled 3x preview of the sheet here")

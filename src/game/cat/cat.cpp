@@ -1,6 +1,6 @@
 #include "cat.h"
 #include "../../base/util.h"
-#include "cat_layer.h"
+#include "base/cat_layer.h"
 #include "cat_state.h"
 
 struct Cat {

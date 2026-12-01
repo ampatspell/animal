@@ -1,5 +1,5 @@
 #include "cat_demo.h"
-#include "../../base/util.h"
+#include "../../../base/util.h"
 #include "cat_animation.h"
 #include <Arduino.h>
 

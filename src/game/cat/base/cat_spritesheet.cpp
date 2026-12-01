@@ -1,5 +1,5 @@
 #include "cat_spritesheet.h"
-#include "../../base/util.h"
+#include "../../../base/util.h"
 
 #define CAT_MAX_SCALE 3
 

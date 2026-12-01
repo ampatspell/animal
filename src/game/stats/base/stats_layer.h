@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../../base/device.h"
-#include "../../base/runloop.h"
+#include "../../../base/device.h"
+#include "../../../base/runloop.h"
 #include "stats_item.h"
 
 typedef struct StatsLayer *StatsLayerRef; // opaque: struct is only defined in stats_layer.cpp

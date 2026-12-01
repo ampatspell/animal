@@ -3,16 +3,16 @@
 #include "../../base/clock.h"
 #include "../../base/device.h"
 #include "../../base/runloop.h"
-#include "cat_property.h"
+#include "base/cat_property.h"
 #include <stdint.h>
 
 typedef struct CatState *CatStateRef; // opaque: struct is only defined in cat_state.cpp
 
 // Seconds of wall time per hungry point: at 60, full (0) to starving (CAT_PROPERTY_MAX_LEVEL) takes 100 minutes.
-#define CAT_STATE_HUNGRY_SECONDS 60
+#define CAT_STATE_HUNGRY_SECONDS 5
 
 // Seconds of wall time per sleep point: at 180, rested (0) to exhausted (CAT_PROPERTY_MAX_LEVEL) takes 5 hours.
-#define CAT_STATE_SLEEP_SECONDS 180
+#define CAT_STATE_SLEEP_SECONDS 7
 
 // A level changed (by time passing or a setter); context is CatStateOptions.context.
 typedef void (*CatStateHandler)(CatStateRef cat_state, void *context);

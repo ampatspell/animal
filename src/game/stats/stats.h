@@ -2,7 +2,7 @@
 
 #include "../../base/device.h"
 #include "../../base/runloop.h"
-#include "../cat/cat_property.h"
+#include "../cat/base/cat_property.h"
 
 typedef struct Stats *StatsRef; // opaque: struct is only defined in stats.cpp
 

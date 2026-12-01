@@ -1,5 +1,5 @@
 #include "cat_property.h"
-#include "../../base/util.h"
+#include "../../../base/util.h"
 #include <Preferences.h>
 
 #define CAT_PROPERTY_CHECK_MS 10000 // how often cat_property_update reads the clock (an I2C read of the RTC)

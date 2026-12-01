@@ -1,5 +1,5 @@
 #include "cat_animation.h"
-#include "../../base/util.h"
+#include "../../../base/util.h"
 #include <Arduino.h>
 
 #define FRAME_MS 400 // how long each frame stays on screen; the e-ink can't refresh faster than ~320 ms

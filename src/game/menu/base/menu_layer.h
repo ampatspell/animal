@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../../base/device.h"
-#include "../../base/runloop.h"
+#include "../../../base/device.h"
+#include "../../../base/runloop.h"
 #include "menu_cell.h"
 
 typedef struct MenuLayer *MenuLayerRef; // opaque: struct is only defined in menu_layer.cpp
