@@ -10,8 +10,8 @@
 typedef struct CatState *CatStateRef; // opaque: struct is only defined in cat_state.cpp
 
 // Each level moves by one every CAT_STATE_<LEVEL>_SECONDS of wall time (at 60, all the way takes 100 minutes): food,
-// water, fun and love go down, potty and sleepiness go up, the mess stays. Each starts at CAT_STATE_<LEVEL>_DEFAULT the
-// first time and after a reset.
+// water, fun and love go down, potty goes up, sleepiness goes up and down, the mess stays. Each starts at
+// CAT_STATE_<LEVEL>_DEFAULT the first time and after a reset.
 
 // Food: CAT_PROPERTY_MAX_LEVEL (full) down to 0 (starving).
 #define CAT_STATE_FOOD_SECONDS 5
@@ -39,9 +39,16 @@ typedef struct CatState *CatStateRef; // opaque: struct is only defined in cat_s
 #define CAT_STATE_MESS_DEFAULT 0
 #define CAT_STATE_POOP_MESS 25 // mess added by each poop: four make it filthy
 
-// Sleepiness: 0 (rested) up to CAT_PROPERTY_MAX_LEVEL (exhausted).
+// Sleepiness: a cycle (CAT_PROPERTY_CYCLE). Awake, it goes up from 0 (rested) one point every
+// CAT_STATE_SLEEPINESS_SECONDS; at CAT_PROPERTY_MAX_LEVEL (exhausted) she falls asleep, and it goes down one point
+// every CAT_STATE_SLEEPINESS_RECOVER_SECONDS; at 0 she wakes up and it goes up again (cat_state_is_asleep). At 576 and
+// 288 she's awake about 16 hours and asleep about 8.
 #define CAT_STATE_SLEEPINESS_SECONDS 7
+#define CAT_STATE_SLEEPINESS_RECOVER_SECONDS 3
 #define CAT_STATE_SLEEPINESS_DEFAULT 0
+
+// Love lost when she's woken up early (cat_state_wake_up).
+#define CAT_STATE_WAKE_UP_LOVE 20
 
 // Mood thresholds (cat_state_get_mood), levels 0 to CAT_PROPERTY_MAX_LEVEL.
 #define CAT_STATE_MOOD_SLEEPY 80 // sleepiness at or above: sleeping
@@ -89,7 +96,15 @@ CatPropertyRef cat_state_get_potty(CatStateRef cat_state);
 CatPropertyRef cat_state_get_mess(CatStateRef cat_state);
 CatPropertyRef cat_state_get_sleepiness(CatStateRef cat_state);
 
-// The animation that shows how the cat feels, from her most pressing need down (thresholds above): sleeping, hungry,
+// Asleep: sleepiness is on its way down (falls asleep at CAT_PROPERTY_MAX_LEVEL, wakes up at 0). false for NULL.
+bool cat_state_is_asleep(CatStateRef cat_state);
+
+// Wakes her up early: sleepiness turns round to go up from where it is (she's still a bit tired), and love drops by
+// CAT_STATE_WAKE_UP_LOVE. Returns false (and changes nothing) if she isn't asleep, and for NULL.
+bool cat_state_wake_up(CatStateRef cat_state);
+
+// The animation that shows how the cat feels, from her most pressing need down (thresholds above): sleeping (asleep),
+// hungry,
 // thirsty, pooped, crying, sad, bored, happy when every need is well met, otherwise idle. CAT_ANIMATION_IDLE for NULL.
 CatAnimation cat_state_get_mood(CatStateRef cat_state);
 

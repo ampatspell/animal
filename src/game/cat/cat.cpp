@@ -66,6 +66,13 @@ void cat_reset(CatRef cat) {
   cat_state_reset(cat->cat_state);
 }
 
+bool cat_wake_up(CatRef cat) {
+  if (!cat) {
+    return false;
+  }
+  return cat_state_wake_up(cat->cat_state);
+}
+
 void cat_update(CatRef cat) {
   if (!cat) {
     return;

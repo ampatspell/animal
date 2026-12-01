@@ -18,7 +18,12 @@ static void prv_menu_did_hide(void *context) {
   cat_mark_dirty(game->cat);
 }
 
-// From the menu's "reset (debug)" cell.
+// From the menu's "wake up" cell.
+static void prv_menu_did_select_wake_up(void *context) {
+  cat_wake_up(((GameRef)context)->cat);
+}
+
+// From the menu's "reset" cell.
 static void prv_menu_did_select_reset(void *context) {
   cat_reset(((GameRef)context)->cat);
 }
@@ -51,6 +56,7 @@ GameRef game_init(GameOptions options) {
       .handlers =
           MenuHandlers{
               .did_hide = prv_menu_did_hide,
+              .did_select_wake_up = prv_menu_did_select_wake_up,
               .did_select_reset = prv_menu_did_select_reset,
           },
       .context = game,

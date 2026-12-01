@@ -24,6 +24,10 @@ CatStateRef cat_get_state(CatRef cat);
 // Debug: starts the cat over (cat_state_reset: levels back to their defaults, its flash erased). No-op for NULL.
 void cat_reset(CatRef cat);
 
+// Wakes her up early if she's asleep, costing some love (cat_state_wake_up); she stops sleeping once the animation on
+// screen finishes its loop. Returns false if she wasn't asleep, and for NULL.
+bool cat_wake_up(CatRef cat);
+
 // Call on every loop while awake, also while the menu covers it: updates its state (cat_state.h). Draws nothing. No-op
 // for NULL.
 void cat_update(CatRef cat);

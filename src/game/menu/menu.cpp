@@ -22,7 +22,16 @@ static void prv_did_select_close(MenuCellRef cell, void *context) {
   prv_hide((MenuRef)context);
 }
 
-// From the "reset (debug)" cell.
+// From the "wake up" cell.
+static void prv_did_select_wake_up(MenuCellRef cell, void *context) {
+  MenuRef menu = (MenuRef)context;
+  if (menu->handlers.did_select_wake_up) {
+    menu->handlers.did_select_wake_up(menu->context);
+  }
+  prv_hide(menu);
+}
+
+// From the "reset" cell.
 static void prv_did_select_reset(MenuCellRef cell, void *context) {
   MenuRef menu = (MenuRef)context;
   if (menu->handlers.did_select_reset) {
@@ -50,19 +59,26 @@ MenuRef menu_init(MenuOptions options) {
   });
   GUARD_INIT(menu->menu_layer, menu_deinit, menu);
 
+  MenuCellRef wake_up = menu_cell_init(MenuCellOptions{
+      .title = "wake her up",
+      .on_select = prv_did_select_wake_up,
+      .context = menu,
+  });
+  GUARD_INIT(menu_layer_add_cell(menu->menu_layer, wake_up), menu_deinit, menu);
+
+  MenuCellRef reset = menu_cell_init(MenuCellOptions{
+      .title = "reset all",
+      .on_select = prv_did_select_reset,
+      .context = menu,
+  });
+  GUARD_INIT(menu_layer_add_cell(menu->menu_layer, reset), menu_deinit, menu);
+
   MenuCellRef close = menu_cell_init(MenuCellOptions{
       .title = "close menu",
       .on_select = prv_did_select_close,
       .context = menu,
   });
   GUARD_INIT(menu_layer_add_cell(menu->menu_layer, close), menu_deinit, menu);
-
-  MenuCellRef reset = menu_cell_init(MenuCellOptions{
-      .title = "reset",
-      .on_select = prv_did_select_reset,
-      .context = menu,
-  });
-  GUARD_INIT(menu_layer_add_cell(menu->menu_layer, reset), menu_deinit, menu);
 
   return menu;
 }

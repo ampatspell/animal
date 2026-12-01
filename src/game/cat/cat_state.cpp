@@ -35,6 +35,7 @@ typedef struct {
   uint32_t seconds;               // seconds of wall time per point
   uint8_t default_level;          // the level with nothing saved and after a reset
   CatPropertyDirection direction; // which way time moves it
+  uint32_t down_seconds;          // a cycle's seconds per point on the way down
 } CatStatePropertyOptions;
 
 static CatPropertyRef prv_property_init(CatStatePropertyOptions options) {
@@ -42,6 +43,7 @@ static CatPropertyRef prv_property_init(CatStatePropertyOptions options) {
       .clock = options.clock,
       .key = options.key,
       .seconds = options.seconds,
+      .down_seconds = options.down_seconds,
       .default_level = options.default_level,
       .direction = options.direction,
       .did_change = prv_property_did_change,
@@ -121,7 +123,8 @@ CatStateRef cat_state_init(CatStateOptions options) {
       .key = "sleepiness",
       .seconds = CAT_STATE_SLEEPINESS_SECONDS,
       .default_level = CAT_STATE_SLEEPINESS_DEFAULT,
-      .direction = CAT_PROPERTY_COUNT_UP,
+      .direction = CAT_PROPERTY_CYCLE,
+      .down_seconds = CAT_STATE_SLEEPINESS_RECOVER_SECONDS,
   });
   GUARD_INIT(cat_state->properties[CAT_STATE_SLEEPINESS], cat_state_deinit, cat_state);
 
@@ -206,6 +209,21 @@ CatPropertyRef cat_state_get_sleepiness(CatStateRef cat_state) {
   return cat_state->properties[CAT_STATE_SLEEPINESS];
 }
 
+bool cat_state_is_asleep(CatStateRef cat_state) {
+  return cat_state && cat_property_is_counting_down(cat_state->properties[CAT_STATE_SLEEPINESS]);
+}
+
+bool cat_state_wake_up(CatStateRef cat_state) {
+  if (!cat_state || !cat_property_set_counting_down(cat_state->properties[CAT_STATE_SLEEPINESS], false)) {
+    return false;
+  }
+  CatPropertyRef love = cat_state->properties[CAT_STATE_LOVE];
+  uint8_t level = cat_property_get_level(love);
+  cat_property_set_level(love, level > CAT_STATE_WAKE_UP_LOVE ? level - CAT_STATE_WAKE_UP_LOVE : 0);
+  LOG_INFO("Cat woken up early");
+  return true;
+}
+
 CatAnimation cat_state_get_mood(CatStateRef cat_state) {
   if (!cat_state) {
     return CAT_ANIMATION_IDLE;
@@ -216,7 +234,7 @@ CatAnimation cat_state_get_mood(CatStateRef cat_state) {
   uint8_t love = cat_property_get_level(cat_state->properties[CAT_STATE_LOVE]);
   uint8_t mess = cat_property_get_level(cat_state->properties[CAT_STATE_MESS]);
   uint8_t sleepiness = cat_property_get_level(cat_state->properties[CAT_STATE_SLEEPINESS]);
-  if (sleepiness >= CAT_STATE_MOOD_SLEEPY) {
+  if (cat_property_is_counting_down(cat_state->properties[CAT_STATE_SLEEPINESS])) {
     return CAT_ANIMATION_SLEEPING;
   }
   if (food <= CAT_STATE_MOOD_NEEDY) {
