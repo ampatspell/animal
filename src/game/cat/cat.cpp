@@ -9,11 +9,18 @@ struct Cat {
 };
 
 #define CAT_POOPING_TIMES 5 // loops of the pooping animation when the cat poops
+#define CAT_WAKE_UP_TIMES 1 // loops of the jumping animation when she wakes up
 
 // From the state: the potty got full and the cat pooped.
 static void prv_state_did_poop(CatStateRef cat_state, void *context) {
   CatRef cat = (CatRef)context;
   cat_layer_play(cat->cat_layer, CAT_ANIMATION_POOPING, CAT_POOPING_TIMES);
+}
+
+// From the state: she woke up (by herself or woken early).
+static void prv_state_did_woke_up(CatStateRef cat_state, void *context) {
+  CatRef cat = (CatRef)context;
+  cat_layer_play(cat->cat_layer, CAT_ANIMATION_JUMPING, CAT_WAKE_UP_TIMES);
 }
 
 // From the layer's animation queue, whenever nothing is queued: loop the animation that shows her mood.
@@ -30,7 +37,11 @@ CatRef cat_init(CatOptions options) {
 
   cat->cat_state = cat_state_init(CatStateOptions{
       .clock = device_get_clock(options.device),
-      .handlers = CatStateHandlers{.did_poop = prv_state_did_poop},
+      .handlers =
+          CatStateHandlers{
+              .did_poop = prv_state_did_poop,
+              .did_woke_up = prv_state_did_woke_up,
+          },
       .context = cat,
   });
   GUARD_INIT(cat->cat_state, cat_deinit, cat);
