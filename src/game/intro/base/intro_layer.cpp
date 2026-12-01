@@ -26,7 +26,7 @@ static void prv_render(IntroLayerRef intro_layer) {
     display->setTextColor(TFT_BLACK, TFT_WHITE);
     display->setTextDatum(middle_center);
     display->setFont(INTRO_LAYER_FONT);
-    display->drawString("intro", x, y - 12);
+    display->drawString("Mia", x, y - 12);
     display->setFont(&fonts::Font0);
     display->drawString("press to start", x, y + 14);
   }
