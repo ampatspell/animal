@@ -14,6 +14,8 @@
 #define BATTERY_ON_USB_MV 4180  // at or above: on USB power, charging or topping off
 #define BATTERY_RISE_MV 15      // a rise this big across the history means charging
 
+#define DEVICE_FULL_REFRESH_PASSES 2 // see device_full_refresh: the first may show the previous screen
+
 #define BATTERY_LOG 1 // log every sample
 #define BUTTON_LOG 0  // log every button press and release
 
@@ -230,14 +232,20 @@ void device_full_refresh(DeviceRef device, DeviceDrawHandler draw, void *context
   if (!device) {
     return;
   }
+  M5.Display.waitDisplay(); // let a fast refresh still on its way finish first
   M5.Display.setEpdMode(epd_mode_t::epd_quality);
-  M5.Display.startWrite();
-  M5.Display.fillScreen(TFT_WHITE);
-  if (draw) {
-    draw(context);
+  // Twice: the fast mode alternates between the panel's two frame buffers, and on the switch to quality the driver has
+  // to guess which one the panel is on; when it guesses wrong, the first quality refresh shows the other buffer (the
+  // screen from before). Once in quality mode the panel uses one buffer, so the second refresh always shows this one.
+  for (uint8_t pass = 0; pass < DEVICE_FULL_REFRESH_PASSES; pass++) {
+    M5.Display.startWrite();
+    M5.Display.fillScreen(TFT_WHITE);
+    if (draw) {
+      draw(context);
+    }
+    M5.Display.endWrite();
+    M5.Display.waitDisplay();
   }
-  M5.Display.endWrite();
-  M5.Display.waitDisplay();
   M5.Display.setEpdMode(epd_mode_t::epd_fastest);
 }
 

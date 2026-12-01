@@ -93,9 +93,10 @@ DeviceSize device_get_display_size(DeviceRef device);
 // Draws onto the display inside a full refresh; context is the pointer given to device_full_refresh.
 typedef void (*DeviceDrawHandler)(void *context);
 
-// One full (flashing, high-quality) refresh of the e-ink: clears the screen to white, calls draw (may be NULL) to
-// add content, and waits until the panel has finished; clears any ghosting. Afterwards the panel is back in its
-// fast mode, so later drawing does quick partial refreshes. No-op for NULL.
+// A full (flashing, high-quality) refresh of the e-ink, done twice (the first, switching from the fast mode, can show
+// the screen from before): clears the screen to white, calls draw (may be NULL, called once per pass) to add content,
+// and waits until the panel has finished; clears any ghosting. Afterwards the panel is back in its fast mode, so later
+// drawing does quick partial refreshes. No-op for NULL.
 void device_full_refresh(DeviceRef device, DeviceDrawHandler draw, void *context);
 
 // Puts the e-ink in its fastest refresh mode (epd_fastest: quick partial refreshes, more ghosting) for the drawing
