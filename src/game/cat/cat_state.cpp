@@ -25,7 +25,7 @@ CatStateRef cat_state_init(CatStateOptions options) {
   cat_state->hungry = cat_property_init(CatPropertyOptions{
       .clock = options.clock,
       .key = "hungry",
-      .minutes = CAT_STATE_HUNGRY_MINUTES,
+      .seconds = CAT_STATE_HUNGRY_SECONDS,
       .did_change = prv_property_did_change,
       .context = cat_state,
   });
@@ -34,7 +34,7 @@ CatStateRef cat_state_init(CatStateOptions options) {
   cat_state->sleep = cat_property_init(CatPropertyOptions{
       .clock = options.clock,
       .key = "sleep",
-      .minutes = CAT_STATE_SLEEP_MINUTES,
+      .seconds = CAT_STATE_SLEEP_SECONDS,
       .did_change = prv_property_did_change,
       .context = cat_state,
   });

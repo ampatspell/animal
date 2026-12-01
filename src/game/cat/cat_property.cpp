@@ -79,13 +79,13 @@ static void prv_count(CatPropertyRef cat_property) {
 
 CatPropertyRef cat_property_init(CatPropertyOptions options) {
   GUARD_OPTIONS(options.clock && options.key && strlen(options.key) >= 1 &&
-                    strlen(options.key) <= CAT_PROPERTY_MAX_KEY && options.minutes > 0,
-                "CatProperty needs a clock, a key of 1-%d characters and minutes > 0", CAT_PROPERTY_MAX_KEY);
+                    strlen(options.key) <= CAT_PROPERTY_MAX_KEY && options.seconds > 0,
+                "CatProperty needs a clock, a key of 1-%d characters and seconds > 0", CAT_PROPERTY_MAX_KEY);
   ALLOC_REF(CatPropertyRef, cat_property);
   cat_property->clock = options.clock;
   cat_property->key = options.key;
   snprintf(cat_property->seconds_key, sizeof(cat_property->seconds_key), "%s_s", options.key);
-  cat_property->interval = (uint32_t)options.minutes * 60;
+  cat_property->interval = options.seconds;
   cat_property->did_change = options.did_change;
   cat_property->context = options.context;
   prv_load(cat_property);

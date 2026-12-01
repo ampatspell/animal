@@ -8,11 +8,11 @@
 
 typedef struct CatState *CatStateRef; // opaque: struct is only defined in cat_state.cpp
 
-// Minutes of wall time per hungry point: at 1, full (0) to starving (CAT_PROPERTY_MAX_LEVEL) takes 100 minutes.
-#define CAT_STATE_HUNGRY_MINUTES 1
+// Seconds of wall time per hungry point: at 60, full (0) to starving (CAT_PROPERTY_MAX_LEVEL) takes 100 minutes.
+#define CAT_STATE_HUNGRY_SECONDS 60
 
-// Minutes of wall time per sleep point: at 3, rested (0) to exhausted (CAT_PROPERTY_MAX_LEVEL) takes 5 hours.
-#define CAT_STATE_SLEEP_MINUTES 3
+// Seconds of wall time per sleep point: at 180, rested (0) to exhausted (CAT_PROPERTY_MAX_LEVEL) takes 5 hours.
+#define CAT_STATE_SLEEP_SECONDS 180
 
 // A level changed (by time passing or a setter); context is CatStateOptions.context.
 typedef void (*CatStateHandler)(CatStateRef cat_state, void *context);
@@ -24,7 +24,7 @@ typedef struct {
 } CatStateOptions;
 
 // The pet's state: how hungry and how sleepy it is, each a level 0 to CAT_PROPERTY_MAX_LEVEL that goes up with wall
-// time (cat_property.h: every CAT_STATE_HUNGRY_MINUTES / CAT_STATE_SLEEP_MINUTES, counted through sleep and power-off,
+// time (cat_property.h: every CAT_STATE_HUNGRY_SECONDS / CAT_STATE_SLEEP_SECONDS, counted through sleep and power-off,
 // kept in flash). Owned by the cat (cat.h). Returns NULL if clock is NULL or allocation fails.
 CatStateRef cat_state_init(CatStateOptions options);
 
@@ -48,7 +48,7 @@ CatPropertyRef cat_state_get_hungry(CatStateRef cat_state);
 CatPropertyRef cat_state_get_sleep(CatStateRef cat_state);
 
 // Passed on from cat_update: on every loop while awake, also while the menu is shown. Passes it on to the levels
-// (about every 10 s they add the points of the minutes passed). No-op for NULL.
+// (about every 10 s they add the points of the time passed). No-op for NULL.
 void cat_state_update(CatStateRef cat_state);
 
 // The board started or woke up (see DeviceWake); passed on from cat_device_did_woke_up. The levels add the points of

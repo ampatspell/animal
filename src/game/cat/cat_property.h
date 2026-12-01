@@ -18,17 +18,17 @@ typedef struct {
   // Names it in the log and in flash (NVS namespace "cat": keys "<key>" for the level, "<key>_s" for the time). 1-13
   // characters, unique among the cat's properties; must not be NULL and must outlive the property.
   const char *key;
-  uint16_t minutes;              // minutes of wall time per point; must be > 0
+  uint32_t seconds;              // seconds of wall time per point; must be > 0 (under 10 lags while awake: see update)
   CatPropertyHandler did_change; // may be NULL
   void *context;                 // handed to did_change
 } CatPropertyOptions;
 
-// One of the pet's levels, 0 to CAT_PROPERTY_MAX_LEVEL, that goes up by one every options.minutes of wall time,
+// One of the pet's levels, 0 to CAT_PROPERTY_MAX_LEVEL, that goes up by one every options.seconds of wall time,
 // whether the board is awake, asleep or off: it's worked out from the clock (clock.h), catching up on every wake-up and
 // about every 10 s while awake. The level and the time it was counted up to are kept in flash: loaded by
 // cat_property_init, saved when the level changes and before deep sleep. The first time (nothing saved) it starts at 0
 // from now. While the clock isn't known nothing changes; if it went backwards (e.g. a re-upload with an older time)
-// counting starts over from now. Returns NULL if clock or key is NULL, key is too long, minutes is 0 or allocation
+// counting starts over from now. Returns NULL if clock or key is NULL, key is too long, seconds is 0 or allocation
 // fails.
 CatPropertyRef cat_property_init(CatPropertyOptions options);
 
@@ -39,7 +39,7 @@ uint8_t cat_property_get_level(CatPropertyRef cat_property);
 // No-op if unchanged, and for NULL.
 void cat_property_set_level(CatPropertyRef cat_property, uint8_t level);
 
-// Call on every loop while awake: about every 10 s, adds the points of the minutes passed. No-op for NULL.
+// Call on every loop while awake: about every 10 s, adds the points of the time passed. No-op for NULL.
 void cat_property_update(CatPropertyRef cat_property);
 
 // The board started or woke up (see DeviceWake): adds the points of the time it was asleep or off. No-op for NULL.
