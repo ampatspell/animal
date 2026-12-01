@@ -27,8 +27,9 @@ static void prv_render(IntroLayerRef intro_layer) {
     display->setTextDatum(middle_center);
     display->setFont(INTRO_LAYER_FONT);
     display->drawString("Mia", x, y - 12);
-    display->setFont(&fonts::Font0);
-    display->drawString("press to start", x, y + 14);
+    display->setFont(&fonts::Font2); // M5GFX built-in, proportional, 16 px line: a bit larger than Font0
+    display->drawString("press to start", x, y + 16);
+    display->setFont(&fonts::Font0); // the other layers draw with the default font
   }
   display->clearClipRect();
   display->endWrite(); // refreshes the panel, unless the caller has a startWrite open

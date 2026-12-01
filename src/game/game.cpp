@@ -133,11 +133,11 @@ void game_did_woke_up(GameRef game, DeviceWake wake) {
     return;
   }
   if (wake == DEVICE_WAKE_NONE) {
-    LOG_INFO("• start");
+    LOG_INFO("Board started (power-on, reset or upload)");
   } else if (wake == DEVICE_WAKE_BUTTON) {
-    LOG_INFO("• woke up for interaction");
+    LOG_INFO("Board woke up: dial pressed");
   } else if (wake == DEVICE_WAKE_TIMER) {
-    LOG_INFO("• woke up for periodic tasks");
+    LOG_INFO("Board woke up: timer (counts and goes back to sleep)");
   }
   stats_device_did_woke_up(game->stats, wake);
   cat_device_did_woke_up(game->cat, wake);
@@ -178,9 +178,9 @@ void game_will_go_to_sleep(GameRef game, RunloopSleep reason) {
     return;
   }
   if (reason == RUNLOOP_SLEEP_IDLE) {
-    LOG_INFO("• will go to sleep because device is idle");
+    LOG_INFO("Board going to sleep: idle");
   } else if (reason == RUNLOOP_SLEEP_PERIODIC) {
-    LOG_INFO("• will go back to sleep after periodic task");
+    LOG_INFO("Board going back to sleep after the timer wake-up");
   }
   stats_device_will_go_to_sleep(game->stats, reason);
   cat_device_will_go_to_sleep(game->cat, reason);
