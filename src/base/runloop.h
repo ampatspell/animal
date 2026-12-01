@@ -42,4 +42,13 @@ RunloopRef runloop_init(RunloopOptions options);
 // been idle long enough (or right away after a timer wake-up). No-op for NULL.
 void runloop_update(RunloopRef runloop);
 
+// Turns deep sleep off (false) or back on (true): while off, the board stays awake however long it's idle, and a timer
+// wake-up carries on awake (as if woken by the dial) instead of going straight back to sleep; will_go_to_sleep isn't
+// called. Turning it back on starts the idle time over. Kept in RAM only: every boot starts with sleep on. No-op if
+// unchanged, and for NULL.
+void runloop_set_sleep_enabled(RunloopRef runloop, bool enabled);
+
+// Deep sleep is on (runloop_set_sleep_enabled); false for NULL.
+bool runloop_is_sleep_enabled(RunloopRef runloop);
+
 void runloop_deinit(RunloopRef runloop);

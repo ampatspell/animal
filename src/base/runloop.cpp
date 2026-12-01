@@ -10,6 +10,7 @@ struct Runloop {
   void *context;
   bool started;       // did_woke_up has been called
   uint32_t active_ms; // millis() of the last button activity (or of startup)
+  bool sleep_enabled; // false: never deep-sleeps (runloop_set_sleep_enabled)
 };
 
 // True if any button is held down or was just released.
@@ -43,7 +44,7 @@ static void prv_start(RunloopRef runloop) {
   if (runloop->handlers.did_woke_up) {
     runloop->handlers.did_woke_up(wake, runloop->context);
   }
-  if (wake == DEVICE_WAKE_TIMER) {
+  if (wake == DEVICE_WAKE_TIMER && runloop->sleep_enabled) {
     prv_deep_sleep(runloop, RUNLOOP_SLEEP_PERIODIC); // the screen still shows what it showed before
     // still awake: sleep couldn't be armed; carry on as if woken by the dial
   }
@@ -57,6 +58,7 @@ RunloopRef runloop_init(RunloopOptions options) {
   runloop->handlers = options.handlers;
   runloop->context = options.context;
   runloop->active_ms = millis();
+  runloop->sleep_enabled = true;
 
   return runloop;
 }
@@ -77,11 +79,24 @@ void runloop_update(RunloopRef runloop) {
     if (runloop->handlers.update) {
       runloop->handlers.update(runloop->context);
     }
-    if (will_go_to_sleep) {
+    if (will_go_to_sleep && runloop->sleep_enabled) {
       prv_deep_sleep(runloop, RUNLOOP_SLEEP_IDLE);
       runloop->active_ms = millis(); // still awake: sleep failed; don't retry every loop
     }
   }
+}
+
+void runloop_set_sleep_enabled(RunloopRef runloop, bool enabled) {
+  if (!runloop || runloop->sleep_enabled == enabled) {
+    return;
+  }
+  runloop->sleep_enabled = enabled;
+  runloop->active_ms = millis(); // re-enabled: a whole idle period before the next sleep
+  LOG_INFO("Runloop sleep %s", enabled ? "enabled" : "disabled");
+}
+
+bool runloop_is_sleep_enabled(RunloopRef runloop) {
+  return runloop && runloop->sleep_enabled;
 }
 
 void runloop_deinit(RunloopRef runloop) {
