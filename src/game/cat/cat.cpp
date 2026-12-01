@@ -66,6 +66,10 @@ void cat_reset(CatRef cat) {
   cat_state_reset(cat->cat_state);
 }
 
+bool cat_is_asleep(CatRef cat) {
+  return cat && cat_state_is_asleep(cat->cat_state);
+}
+
 bool cat_wake_up(CatRef cat) {
   if (!cat) {
     return false;

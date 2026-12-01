@@ -2,7 +2,7 @@
 
 #include "../../../base/device.h"
 #include "../../../base/runloop.h"
-#include "menu_cell.h"
+#include "menu_item.h"
 
 typedef struct MenuLayer *MenuLayerRef; // opaque: struct is only defined in menu_layer.cpp
 
@@ -11,14 +11,15 @@ typedef struct {
   DeviceRect frame; // where it draws, px; must not be empty
 } MenuLayerOptions;
 
-// Most cells a menu holds (menu_layer_add_cell).
-#define MENU_LAYER_MAX_CELLS 6
+// Most items a menu holds (menu_layer_add_item).
+#define MENU_LAYER_MAX_ITEMS 6
 
 // The game's menu: a box in options.frame (the menu places it: all but a 12 px margin of the display), drawn on top of
-// the other layers while it's visible: a double border and its cells (menu_cell.h) stacked from the top, one of them
-// highlighted. Starts hidden, with no cells and the first cell highlighted; menu_layer_add_cell adds them. It reads the
-// dial in menu_layer_update: while hidden, pressing shows the menu; while shown, rolling moves the highlight (wrapping
-// around) and pressing selects the highlighted cell. Only menu_layer_draw draws (one partial refresh, in the
+// the other layers while it's visible: a double border and its items (menu_item.h) stacked from the top, one of them
+// highlighted. Starts hidden, with no items; menu_layer_add_item adds them. Each time it opens it asks
+// every item whether it's in the menu now (menu_item_is_visible), lays out only those and highlights the first. It
+// reads the dial in menu_layer_update: while hidden, pressing shows the menu; while shown, rolling moves the highlight
+// (wrapping around) and pressing selects the highlighted item. Only menu_layer_draw draws (one partial refresh, in the
 // display's current EPD mode), only inside its frame. It doesn't keep what was under it: on hiding it clears its frame
 // to white, and whoever drew there redraws (the game marks the other layers dirty and doesn't update them while the
 // menu is visible). Returns NULL if device is NULL, frame is empty or allocation fails.
@@ -27,9 +28,9 @@ MenuLayerRef menu_layer_init(MenuLayerOptions options);
 // The area it draws in, px. All 0 for NULL.
 DeviceRect menu_layer_get_frame(MenuLayerRef menu_layer);
 
-// Adds cell below the others; the menu owns it from now on and deinits it with itself. Returns false (and deinits
-// cell) if the menu already has MENU_LAYER_MAX_CELLS, and for a NULL menu_layer or cell.
-bool menu_layer_add_cell(MenuLayerRef menu_layer, MenuCellRef cell);
+// Adds item below the others; the menu owns it from now on and deinits it with itself. Returns false (and deinits
+// item) if the menu already has MENU_LAYER_MAX_ITEMS, and for a NULL menu_layer or item.
+bool menu_layer_add_item(MenuLayerRef menu_layer, MenuItemRef item);
 
 // Shown or hidden; false for NULL.
 bool menu_layer_is_visible(MenuLayerRef menu_layer);

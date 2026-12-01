@@ -11,6 +11,8 @@ typedef struct {
   void (*did_hide)(void *context);
   // "wake up" was selected: wake the cat if she's asleep. The menu hides right after (did_hide follows).
   void (*did_select_wake_up)(void *context);
+  // Whether "wake up" is in the menu: asked every time the menu opens (true: she's asleep). NULL: always.
+  bool (*can_wake_up)(void *context);
   // "reset" was selected (debug): start the cat over. The menu hides right after (did_hide follows).
   void (*did_select_reset)(void *context);
 } MenuHandlers;
@@ -22,10 +24,11 @@ typedef struct {
 } MenuOptions;
 
 // The game's menu. Owns the menu layer (menu_layer.h), places it (a box over all but a 12 px margin of the display)
-// and gives it its cells: "close menu", "wake up" and "reset". The layer reads the dial: while hidden, pressing it
-// shows the menu; while shown, rolling it moves the highlight and pressing selects the highlighted cell ("close menu"
-// hides it and calls did_hide; "wake up" and "reset" call did_select_wake_up and did_select_reset, then hide it).
-// Starts hidden. menu_init draws nothing; menu_draw draws. Returns NULL if device is NULL or allocation fails.
+// and gives it its items: "close menu", "wake up" (only while she's asleep: can_wake_up) and "reset". The layer reads
+// the dial: while hidden, pressing it shows the menu; while shown, rolling it moves the highlight and pressing selects
+// the highlighted item ("close menu" hides it and calls did_hide; "wake up" and "reset" call did_select_wake_up and
+// did_select_reset, then hide it). Starts hidden. menu_init draws nothing; menu_draw draws. Returns NULL if device is
+// NULL or allocation fails.
 MenuRef menu_init(MenuOptions options);
 
 // Shown or hidden; false for NULL.

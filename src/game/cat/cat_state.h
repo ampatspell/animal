@@ -67,6 +67,11 @@ typedef struct {
   // The potty got full and the cat pooped: the potty is back to 0 and the mess is up by CAT_STATE_POOP_MESS (did_change
   // has been called for both). At most once per update or wake-up.
   void (*did_poop)(CatStateRef cat_state, void *context);
+  // She fell asleep: sleepiness reached CAT_PROPERTY_MAX_LEVEL and turned round (cat_state_is_asleep is now true).
+  void (*did_fall_asleep)(CatStateRef cat_state, void *context);
+  // She woke up: sleepiness got back to 0 and turned round, or cat_state_wake_up woke her early (cat_state_is_asleep is
+  // now false; also after a reset while she slept).
+  void (*did_woke_up)(CatStateRef cat_state, void *context);
 } CatStateHandlers;
 
 typedef struct {

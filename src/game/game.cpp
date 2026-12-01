@@ -18,12 +18,17 @@ static void prv_menu_did_hide(void *context) {
   cat_mark_dirty(game->cat);
 }
 
-// From the menu's "wake up" cell.
+// From the menu's "wake up" item.
 static void prv_menu_did_select_wake_up(void *context) {
   cat_wake_up(((GameRef)context)->cat);
 }
 
-// From the menu's "reset" cell.
+// From the menu as it opens: "wake up" is only there while she's asleep.
+static bool prv_menu_can_wake_up(void *context) {
+  return cat_is_asleep(((GameRef)context)->cat);
+}
+
+// From the menu's "reset" item.
 static void prv_menu_did_select_reset(void *context) {
   cat_reset(((GameRef)context)->cat);
 }
@@ -57,6 +62,7 @@ GameRef game_init(GameOptions options) {
           MenuHandlers{
               .did_hide = prv_menu_did_hide,
               .did_select_wake_up = prv_menu_did_select_wake_up,
+              .can_wake_up = prv_menu_can_wake_up,
               .did_select_reset = prv_menu_did_select_reset,
           },
       .context = game,

@@ -17,6 +17,7 @@ struct CatState {
   CatPropertyRef properties[CAT_STATE_COUNT]; // one per CatStateLevel; owned by the state
   CatStateHandlers handlers;
   void *context;
+  bool asleep; // what did_fall_asleep / did_woke_up last said (or what was loaded)
 };
 
 // From any property: a level changed.
@@ -24,6 +25,19 @@ static void prv_property_did_change(CatPropertyRef cat_property, void *context) 
   CatStateRef cat_state = (CatStateRef)context;
   if (cat_state->handlers.did_change) {
     cat_state->handlers.did_change(cat_state, cat_state->context);
+  }
+  if (cat_property != cat_state->properties[CAT_STATE_SLEEPINESS]) {
+    return;
+  }
+  bool asleep = cat_property_is_counting_down(cat_property);
+  if (asleep == cat_state->asleep) {
+    return;
+  }
+  cat_state->asleep = asleep;
+  LOG_INFO("Cat %s", asleep ? "fell asleep" : "woke up");
+  void (*handler)(CatStateRef, void *) = asleep ? cat_state->handlers.did_fall_asleep : cat_state->handlers.did_woke_up;
+  if (handler) {
+    handler(cat_state, cat_state->context);
   }
 }
 
@@ -146,6 +160,7 @@ CatStateRef cat_state_init(CatStateOptions options) {
   });
   GUARD_INIT(cat_state->properties[CAT_STATE_MESS], cat_state_deinit, cat_state);
 
+  cat_state->asleep = cat_property_is_counting_down(cat_state->properties[CAT_STATE_SLEEPINESS]); // as loaded
   return cat_state;
 }
 
