@@ -42,13 +42,19 @@ typedef struct CatState *CatStateRef; // opaque: struct is only defined in cat_s
 #define CAT_STATE_SLEEP_SECONDS 7
 #define CAT_STATE_SLEEP_DEFAULT 90
 
-// A level changed (by time passing or a setter); context is CatStateOptions.context.
-typedef void (*CatStateHandler)(CatStateRef cat_state, void *context);
+// What the state tells its owner; context is CatStateOptions.context. Any member may be NULL.
+typedef struct {
+  // A level changed (by time passing, a poop, cat_property_set_level or a reset).
+  void (*did_change)(CatStateRef cat_state, void *context);
+  // The potty got full and the cat pooped: the potty is back to 0 and the mess is up by CAT_STATE_POOP_MESS (did_change
+  // has been called for both). At most once per update or wake-up.
+  void (*did_poop)(CatStateRef cat_state, void *context);
+} CatStateHandlers;
 
 typedef struct {
-  ClockRef clock;             // wall time for counting the levels; must not be NULL and must outlive the state
-  CatStateHandler did_change; // may be NULL
-  void *context;              // handed to did_change
+  ClockRef clock;            // wall time for counting the levels; must not be NULL and must outlive the state
+  CatStateHandlers handlers; // any member may be NULL
+  void *context;             // handed to every handler
 } CatStateOptions;
 
 // The pet's state: its food, water, fun, love, potty, mess and sleep, each a level 0 to CAT_PROPERTY_MAX_LEVEL that
@@ -73,11 +79,13 @@ CatPropertyRef cat_state_get_mess(CatStateRef cat_state);
 CatPropertyRef cat_state_get_sleep(CatStateRef cat_state);
 
 // Passed on from cat_update: on every loop while awake, also while the menu is shown. Passes it on to the levels
-// (about every 10 s they add the points of the time passed), then poops if the potty is full. No-op for NULL.
+// (about every 10 s they add the points of the time passed), then poops if the potty is full (calls did_poop). No-op
+// for NULL.
 void cat_state_update(CatStateRef cat_state);
 
 // The board started or woke up (see DeviceWake); passed on from cat_device_did_woke_up. The levels add the points of
-// the time it was asleep or off, then it poops if the potty is full (once, however long it was). No-op for NULL.
+// the time it was asleep or off, then it poops if the potty is full (once, however long it was; calls
+// did_poop). No-op for NULL.
 void cat_state_device_did_woke_up(CatStateRef cat_state, DeviceWake wake);
 
 // The board is about to deep-sleep (see RunloopSleep); passed on from cat_device_will_go_to_sleep. The levels save what

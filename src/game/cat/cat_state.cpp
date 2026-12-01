@@ -15,15 +15,15 @@ typedef enum {
 
 struct CatState {
   CatPropertyRef properties[CAT_STATE_COUNT]; // one per CatStateLevel; owned by the state
-  CatStateHandler did_change;
+  CatStateHandlers handlers;
   void *context;
 };
 
 // From any property: a level changed.
 static void prv_property_did_change(CatPropertyRef cat_property, void *context) {
   CatStateRef cat_state = (CatStateRef)context;
-  if (cat_state->did_change) {
-    cat_state->did_change(cat_state, cat_state->context);
+  if (cat_state->handlers.did_change) {
+    cat_state->handlers.did_change(cat_state, cat_state->context);
   }
 }
 
@@ -57,15 +57,22 @@ static void prv_poop_if_needed(CatStateRef cat_state) {
   }
   CatPropertyRef mess = cat_state->properties[CAT_STATE_MESS];
   LOG_INFO("Cat pooped");
-  cat_property_set_level(potty, 0);
-  cat_property_set_level(mess,
-                         (uint8_t)MIN(cat_property_get_level(mess) + CAT_STATE_POOP_MESS, CAT_PROPERTY_MAX_LEVEL));
+  {
+    cat_property_set_level(potty, 0);
+  }
+  {
+    uint8_t value = (uint8_t)MIN(cat_property_get_level(mess) + CAT_STATE_POOP_MESS, CAT_PROPERTY_MAX_LEVEL);
+    cat_property_set_level(mess, value);
+  }
+  if (cat_state->handlers.did_poop) {
+    cat_state->handlers.did_poop(cat_state, cat_state->context);
+  }
 }
 
 CatStateRef cat_state_init(CatStateOptions options) {
   GUARD_OPTIONS(options.clock, "CatState needs a clock");
   ALLOC_REF(CatStateRef, cat_state);
-  cat_state->did_change = options.did_change;
+  cat_state->handlers = options.handlers;
   cat_state->context = options.context;
 
   cat_state->properties[CAT_STATE_FOOD] = prv_property_init(CatStatePropertyOptions{
