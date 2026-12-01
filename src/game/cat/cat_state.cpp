@@ -267,6 +267,9 @@ CatAnimation cat_state_get_mood(CatStateRef cat_state) {
   if (cat_property_is_counting_down(cat_state->properties[CAT_STATE_SLEEPINESS])) {
     return CAT_ANIMATION_SLEEPING;
   }
+  if (sleepiness >= CAT_STATE_MOOD_SLEEPY) {
+    return CAT_ANIMATION_COLD; // sleepy: curled up and shivery, about to drop off
+  }
   if (food <= CAT_STATE_MOOD_NEEDY) {
     return CAT_ANIMATION_HUNGRY;
   }
