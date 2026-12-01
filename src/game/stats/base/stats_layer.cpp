@@ -9,7 +9,7 @@ struct StatsLayer {
   bool needs_render; // not on screen yet: the next draw draws it
 };
 
-// Item index's share of the layer, above the bottom line.
+// Item index's share of the layer.
 static DeviceRect prv_item_frame(StatsLayerRef stats_layer, uint8_t index) {
   DeviceRect frame = stats_layer->frame;
   uint16_t width = frame.width / stats_layer->item_count;
@@ -17,7 +17,7 @@ static DeviceRect prv_item_frame(StatsLayerRef stats_layer, uint8_t index) {
       .x = (int16_t)(frame.x + index * width),
       .y = frame.y,
       .width = width,
-      .height = (uint16_t)(frame.height - 1),
+      .height = frame.height,
   };
 }
 
@@ -39,7 +39,6 @@ static void prv_render(StatsLayerRef stats_layer) {
   for (uint8_t i = 0; i < stats_layer->item_count; i++) {
     stats_item_render(stats_layer->items[i], display, prv_item_frame(stats_layer, i));
   }
-  display->drawFastHLine(frame.x, frame.y + frame.height - 1, frame.width, TFT_BLACK);
   display->clearClipRect();
   display->endWrite(); // refreshes the panel
 }

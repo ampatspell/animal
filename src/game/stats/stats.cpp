@@ -22,11 +22,11 @@ StatsRef stats_init(StatsOptions options) {
   return stats;
 }
 
-bool stats_add_property(StatsRef stats, const char *title, CatPropertyRef property) {
+bool stats_add_property(StatsRef stats, StatsIcon icon, CatPropertyRef property) {
   if (!stats) {
     return false;
   }
-  StatsItemRef item = stats_item_init(StatsItemOptions{.title = title, .property = property});
+  StatsItemRef item = stats_item_init(StatsItemOptions{.icon = icon, .property = property});
   return item && stats_layer_add_item(stats->stats_layer, item);
 }
 

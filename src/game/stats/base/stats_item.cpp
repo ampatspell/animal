@@ -1,20 +1,22 @@
 #include "stats_item.h"
 #include "../../../base/util.h"
 
-#define STATS_ITEM_PADDING 6     // px around the title and the bar
-#define STATS_ITEM_BAR_HEIGHT 10 // px, outline included
-#define STATS_ITEM_LINE_HEIGHT 8 // px, the default 6 x 8 font at 1x
+#define STATS_ITEM_PADDING 4    // px left and right of the bar
+#define STATS_ITEM_TOP 3        // px above the icon
+#define STATS_ITEM_GAP 4        // px between the icon and the bar
+#define STATS_ITEM_BAR_HEIGHT 8 // px, outline included
 
 struct StatsItem {
-  const char *title;
+  StatsIcon icon;
   CatPropertyRef property;
   int16_t drawn_level; // level at the last render; -1: never drawn
 };
 
 StatsItemRef stats_item_init(StatsItemOptions options) {
-  GUARD_OPTIONS(options.title && options.property, "StatsItem needs a title and a property");
+  GUARD_OPTIONS((unsigned)options.icon < STATS_ICON_COUNT && options.property,
+                "StatsItem needs an icon and a property");
   ALLOC_REF(StatsItemRef, item);
-  item->title = options.title;
+  item->icon = options.icon;
   item->property = options.property;
   item->drawn_level = -1;
   return item;
@@ -33,16 +35,10 @@ void stats_item_render(StatsItemRef item, M5GFX *display, DeviceRect frame) {
   int16_t width = frame.width - 2 * STATS_ITEM_PADDING;
 
   display->fillRect(frame.x, frame.y, frame.width, frame.height, TFT_WHITE);
-  display->setTextSize(1);
-  display->setTextColor(TFT_BLACK, TFT_WHITE);
-  display->setTextDatum(top_left);
-  display->drawString(item->title, x, frame.y + STATS_ITEM_PADDING);
-  char number[4];
-  snprintf(number, sizeof(number), "%d", level);
-  display->setTextDatum(top_right);
-  display->drawString(number, x + width, frame.y + STATS_ITEM_PADDING);
+  int16_t icon_y = frame.y + STATS_ITEM_TOP;
+  stats_icon_render(item->icon, display, frame.x + (frame.width - STATS_ICON_SIZE) / 2, icon_y);
 
-  int16_t bar_y = frame.y + STATS_ITEM_PADDING + STATS_ITEM_LINE_HEIGHT + 4;
+  int16_t bar_y = icon_y + STATS_ICON_SIZE + STATS_ITEM_GAP;
   display->drawRect(x, bar_y, width, STATS_ITEM_BAR_HEIGHT, TFT_BLACK);
   int16_t fill = (int16_t)((width - 4) * level / CAT_PROPERTY_MAX_LEVEL);
   if (fill > 0) {

@@ -2,17 +2,19 @@
 
 #include "../../../base/device.h"
 #include "../../cat/base/cat_property.h"
+#include "stats_icon.h"
 
 typedef struct StatsItem *StatsItemRef; // opaque: struct is only defined in stats_item.cpp
 
 typedef struct {
-  const char *title;       // drawn above the bar; must not be NULL; not copied, must outlive the item
+  StatsIcon icon;          // drawn above the bar (stats_icon.h); must be < STATS_ICON_COUNT
   CatPropertyRef property; // whose level it shows; must not be NULL; read only while drawing
 } StatsItemOptions;
 
-// One of the cat's levels (cat_property.h) in the stats (stats_layer.h): the title and the level as a number on top,
-// a bar below it filled in proportion to the level (empty at 0, full at CAT_PROPERTY_MAX_LEVEL). Draws only when the
-// stats layer asks (stats_item_render). Returns NULL if title or property is NULL or allocation fails.
+// One of the cat's levels (cat_property.h) in the stats (stats_layer.h): its icon centred on top, a bar below it filled
+// in proportion to the level (empty at 0, full at CAT_PROPERTY_MAX_LEVEL). Fits a frame 40 x 36 px (five across the
+// strip). Draws only when the stats layer asks (stats_item_render). Returns NULL if icon is out of range, property is
+// NULL or allocation fails.
 StatsItemRef stats_item_init(StatsItemOptions options);
 
 // The level changed since the last stats_item_render (or it was never drawn). false for NULL.

@@ -3,6 +3,7 @@
 #include "../../base/device.h"
 #include "../../base/runloop.h"
 #include "../cat/base/cat_property.h"
+#include "base/stats_icon.h"
 
 typedef struct Stats *StatsRef; // opaque: struct is only defined in stats.cpp
 
@@ -17,10 +18,10 @@ StatsRef stats_init(StatsOptions options);
 // Height of the strip its layer takes across the top of the display, px (36). 0 for NULL.
 uint16_t stats_get_height(StatsRef stats);
 
-// Shows property's level in the strip, titled title, to the right of the others (stats_item.h): drawn by the next
-// stats_draw, and again whenever the level changes. title must outlive the stats; property is read only while drawing.
-// Returns false if title or property is NULL, the strip is full (4) or allocation fails, and for NULL stats.
-bool stats_add_property(StatsRef stats, const char *title, CatPropertyRef property);
+// Shows property's level in the strip, under icon, to the right of the others (stats_item.h): drawn by the next
+// stats_draw, and again whenever the level changes. property is read only while drawing. Returns false if icon is out
+// of range, property is NULL, the strip is full (5) or allocation fails, and for NULL stats.
+bool stats_add_property(StatsRef stats, StatsIcon icon, CatPropertyRef property);
 
 // Call on every loop while awake, also while the menu covers it. Nothing to do yet. No-op for NULL.
 void stats_update(StatsRef stats);

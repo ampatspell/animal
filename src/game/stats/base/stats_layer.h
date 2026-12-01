@@ -12,12 +12,12 @@ typedef struct {
 } StatsLayerOptions;
 
 // Most stats a layer holds (stats_layer_add_item).
-#define STATS_LAYER_MAX_ITEMS 4
+#define STATS_LAYER_MAX_ITEMS 5
 
 // The pet's stats, in options.frame (the stats place it: a 36 px strip across the top of the display): its items
-// (stats_item.h) side by side in equal widths, and a line along its bottom edge. Starts with no items. stats_layer_init
-// draws nothing; the first stats_layer_draw draws (one partial refresh, in the display's current EPD mode). Draws only
-// inside its frame. Returns NULL if device is NULL, frame is empty or allocation fails.
+// (stats_item.h) side by side in equal widths. Starts with no items. stats_layer_init draws nothing; the first
+// stats_layer_draw draws (one partial refresh, in the display's current EPD mode). Draws only inside its frame.
+// Returns NULL if device is NULL, frame is empty or allocation fails.
 StatsLayerRef stats_layer_init(StatsLayerOptions options);
 
 // The area it draws in, px. All 0 for NULL.
