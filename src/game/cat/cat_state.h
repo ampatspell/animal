@@ -42,8 +42,8 @@ uint8_t cat_state_get_sleep_level(CatStateRef cat_state);
 // did_change. No-op if unchanged, and for NULL.
 void cat_state_set_sleep_level(CatStateRef cat_state, uint8_t level);
 
-// Debug: erases everything the levels keep in flash (cat_property_erase_all) and sets both back to 0, counting from
-// now. Calls did_change if a level changed. No-op for NULL.
+// Debug: erases everything the levels keep in flash (cat_property_erase_all) and sets both back to their default (0),
+// counting from now. Calls did_change if a level changed. No-op for NULL.
 void cat_state_reset(CatStateRef cat_state);
 
 // The levels themselves, e.g. for showing them (stats_item.h); owned by the state, valid until cat_state_deinit. NULL

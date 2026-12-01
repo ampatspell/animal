@@ -19,7 +19,7 @@ CatRef cat_init(CatOptions options);
 // Its state (cat_state.h); owned by the cat, valid until cat_deinit. NULL for NULL.
 CatStateRef cat_get_state(CatRef cat);
 
-// Debug: starts the cat over (cat_state_reset: levels back to 0, its flash erased). No-op for NULL.
+// Debug: starts the cat over (cat_state_reset: levels back to their defaults, its flash erased). No-op for NULL.
 void cat_reset(CatRef cat);
 
 // Call on every loop while awake, also while the menu covers it: updates its state (cat_state.h). Draws nothing. No-op

@@ -26,6 +26,7 @@ CatStateRef cat_state_init(CatStateOptions options) {
       .clock = options.clock,
       .key = "hungry",
       .seconds = CAT_STATE_HUNGRY_SECONDS,
+      .default_level = 50,
       .did_change = prv_property_did_change,
       .context = cat_state,
   });
@@ -35,6 +36,7 @@ CatStateRef cat_state_init(CatStateOptions options) {
       .clock = options.clock,
       .key = "sleep",
       .seconds = CAT_STATE_SLEEP_SECONDS,
+      .default_level = 90,
       .did_change = prv_property_did_change,
       .context = cat_state,
   });

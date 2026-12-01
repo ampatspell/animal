@@ -14,10 +14,11 @@ struct CatProperty {
   uint32_t interval;                          // seconds per point
   CatPropertyHandler did_change;
   void *context;
-  uint8_t level;       // 0 to CAT_PROPERTY_MAX_LEVEL
-  uint32_t seconds;    // clock seconds the level is counted up to; 0: not started
-  uint32_t checked_ms; // millis() of the last clock read in cat_property_update
-  bool needs_save;     // changed since the last save
+  uint8_t default_level; // with nothing saved and after a reset
+  uint8_t level;         // 0 to CAT_PROPERTY_MAX_LEVEL
+  uint32_t seconds;      // clock seconds the level is counted up to; 0: not started
+  uint32_t checked_ms;   // millis() of the last clock read in cat_property_update
+  bool needs_save;       // changed since the last save
 };
 
 static void prv_load(CatPropertyRef cat_property) {
@@ -25,7 +26,7 @@ static void prv_load(CatPropertyRef cat_property) {
   if (!prefs.begin(PREFS_NAMESPACE, true)) {
     return; // nothing saved yet (the namespace doesn't exist until the first save)
   }
-  cat_property->level = MIN(prefs.getUChar(cat_property->key, 0), CAT_PROPERTY_MAX_LEVEL);
+  cat_property->level = MIN(prefs.getUChar(cat_property->key, cat_property->default_level), CAT_PROPERTY_MAX_LEVEL);
   cat_property->seconds = prefs.getULong(cat_property->seconds_key, 0);
   prefs.end();
 }
@@ -79,8 +80,10 @@ static void prv_count(CatPropertyRef cat_property) {
 
 CatPropertyRef cat_property_init(CatPropertyOptions options) {
   GUARD_OPTIONS(options.clock && options.key && strlen(options.key) >= 1 &&
-                    strlen(options.key) <= CAT_PROPERTY_MAX_KEY && options.seconds > 0,
-                "CatProperty needs a clock, a key of 1-%d characters and seconds > 0", CAT_PROPERTY_MAX_KEY);
+                    strlen(options.key) <= CAT_PROPERTY_MAX_KEY && options.seconds > 0 &&
+                    options.default_level <= CAT_PROPERTY_MAX_LEVEL,
+                "CatProperty needs a clock, a key of 1-%d characters, seconds > 0 and default_level <= %d",
+                CAT_PROPERTY_MAX_KEY, CAT_PROPERTY_MAX_LEVEL);
   ALLOC_REF(CatPropertyRef, cat_property);
   cat_property->clock = options.clock;
   cat_property->key = options.key;
@@ -88,6 +91,8 @@ CatPropertyRef cat_property_init(CatPropertyOptions options) {
   cat_property->interval = options.seconds;
   cat_property->did_change = options.did_change;
   cat_property->context = options.context;
+  cat_property->default_level = options.default_level;
+  cat_property->level = options.default_level; // kept if nothing is saved
   prv_load(cat_property);
   return cat_property;
 }
@@ -113,10 +118,10 @@ void cat_property_reset(CatPropertyRef cat_property) {
   cat_property->seconds = 0; // the next count starts from now
   cat_property->needs_save = false;
   uint8_t level = cat_property->level;
-  cat_property->level = 0;
+  cat_property->level = cat_property->default_level;
   LOG_INFO("Cat %s reset", cat_property->key);
   prv_count(cat_property);
-  if (level != 0 && cat_property->did_change) {
+  if (level != cat_property->level && cat_property->did_change) {
     cat_property->did_change(cat_property, cat_property->context);
   }
 }
