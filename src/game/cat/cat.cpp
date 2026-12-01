@@ -2,6 +2,7 @@
 #include "../../base/util.h"
 #include "base/cat_layer.h"
 #include "cat_state.h"
+#include <esp_random.h>
 
 struct Cat {
   CatStateRef cat_state; // owned by the cat
@@ -11,10 +12,12 @@ struct Cat {
 #define CAT_POOPING_TIMES 2     // loops of the pooping animation when the cat poops
 #define CAT_WAKE_UP_TIMES 1     // loops of the jumping animation when she wakes up
 #define CAT_FALL_ASLEEP_TIMES 1 // loops of the happy animation when she falls asleep
+#define CAT_WEATHER_CHANCE 4    // 1 in this many dial wake-ups she feels hot or cold (plays it once)
 #define CAT_EATING_TIMES 2      // loops of the eating animation after feeding
 #define CAT_EAT_THIRST 5        // water eating takes away: it makes her a bit thirsty
 #define CAT_EAT_POTTY 20        // potty eating adds: she needs to poop sooner
 #define CAT_DRINKING_TIMES 2    // loops of the drinking animation after giving water
+#define CAT_DRINK_POTTY 15      // potty drinking adds: she needs to poop sooner
 #define CAT_PLAYING_TIMES 3     // loops of the jumping animation after playing with her
 #define CAT_PLAY_SLEEPINESS 5   // sleepiness playing with her adds: it tires her
 #define CAT_PLAY_HUNGER 12      // food playing with her takes away: it makes her a bit hungry
@@ -138,8 +141,12 @@ void cat_feed(CatRef cat) {
 }
 
 void cat_give_water(CatRef cat) {
-  prv_care(cat, "given water", cat_state_get_water(cat ? cat->cat_state : NULL), CAT_PROPERTY_MAX_LEVEL,
-           CAT_ANIMATION_DRINKING, CAT_DRINKING_TIMES);
+  if (!cat) {
+    return;
+  }
+  prv_care(cat, "given water", cat_state_get_water(cat->cat_state), CAT_PROPERTY_MAX_LEVEL, CAT_ANIMATION_DRINKING,
+           CAT_DRINKING_TIMES);
+  prv_adjust(cat_state_get_potty(cat->cat_state), CAT_DRINK_POTTY); // if that fills it, she poops on the next update
 }
 
 void cat_play(CatRef cat) {
@@ -187,12 +194,23 @@ void cat_mark_dirty(CatRef cat) {
   cat_layer_mark_dirty(cat->cat_layer);
 }
 
+// Now and then, when someone wakes the board, she feels hot or cold for a moment.
+static void prv_weather(CatRef cat, DeviceWake wake) {
+  if (wake != DEVICE_WAKE_BUTTON || cat_state_is_asleep(cat->cat_state) || esp_random() % CAT_WEATHER_CHANCE != 0) {
+    return;
+  }
+  CatAnimation weather = esp_random() % 2 ? CAT_ANIMATION_HOT : CAT_ANIMATION_COLD;
+  LOG_INFO("Cat feels %s", weather == CAT_ANIMATION_HOT ? "hot" : "cold");
+  cat_layer_play(cat->cat_layer, weather, 1);
+}
+
 void cat_device_did_woke_up(CatRef cat, DeviceWake wake) {
   if (!cat) {
     return;
   }
   cat_state_device_did_woke_up(cat->cat_state, wake);
   cat_layer_did_woke_up(cat->cat_layer, wake);
+  prv_weather(cat, wake);
 }
 
 void cat_device_will_go_to_sleep(CatRef cat, RunloopSleep reason) {

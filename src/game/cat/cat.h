@@ -38,7 +38,7 @@ bool cat_has_mess(CatRef cat);
 // Care: each fills a level to CAT_PROPERTY_MAX_LEVEL (or empties the mess) and queues the matching animation, which
 // plays once the one on screen finishes its loop. No-op for NULL.
 void cat_feed(CatRef cat);       // food full, eating, she gets a bit thirsty and needs to poop sooner
-void cat_give_water(CatRef cat); // water full, drinking
+void cat_give_water(CatRef cat); // water full, drinking, and she needs to poop sooner
 // fun full, jumping, and she gets a bit hungrier, thirstier and sleepier (if that fills it, she falls asleep)
 void cat_play(CatRef cat);
 void cat_pet(CatRef cat);   // love full, purring
@@ -55,7 +55,8 @@ void cat_draw(CatRef cat);
 // Its layer has to be drawn again (something drew over it): the next cat_draw draws it. No-op for NULL.
 void cat_mark_dirty(CatRef cat);
 
-// The board started or woke up (see DeviceWake); passed on from game_did_woke_up to its state and layer. No-op for
+// The board started or woke up (see DeviceWake); passed on from game_did_woke_up to its state and layer. On a dial
+// wake-up while she's awake, 1 in CAT_WEATHER_CHANCE times she plays hot or cold (either, at random) once. No-op for
 // NULL.
 void cat_device_did_woke_up(CatRef cat, DeviceWake wake);
 
