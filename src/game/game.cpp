@@ -39,7 +39,8 @@ GameRef game_init(GameOptions options) {
   GUARD_INIT(game->cat, game_deinit, game);
 
   CatStateRef cat_state = cat_get_state(game->cat);
-  GUARD_INIT(stats_add_property(game->stats, "hungry", cat_state_get_hungry(cat_state)), game_deinit, game);
+  GUARD_INIT(stats_add_property(game->stats, "food", cat_state_get_food(cat_state)), game_deinit, game);
+  GUARD_INIT(stats_add_property(game->stats, "water", cat_state_get_water(cat_state)), game_deinit, game);
   GUARD_INIT(stats_add_property(game->stats, "sleepy", cat_state_get_sleep(cat_state)), game_deinit, game);
 
   game->menu = menu_init(MenuOptions{

@@ -15,10 +15,11 @@ struct CatProperty {
   CatPropertyHandler did_change;
   void *context;
   uint8_t default_level; // with nothing saved and after a reset
-  uint8_t level;         // 0 to CAT_PROPERTY_MAX_LEVEL
-  uint32_t seconds;      // clock seconds the level is counted up to; 0: not started
-  uint32_t checked_ms;   // millis() of the last clock read in cat_property_update
-  bool needs_save;       // changed since the last save
+  CatPropertyDirection direction;
+  uint8_t level;       // 0 to CAT_PROPERTY_MAX_LEVEL
+  uint32_t seconds;    // clock seconds the level is counted up to; 0: not started
+  uint32_t checked_ms; // millis() of the last clock read in cat_property_update
+  bool needs_save;     // changed since the last save
 };
 
 static void prv_load(CatPropertyRef cat_property) {
@@ -58,7 +59,8 @@ static void prv_set_level(CatPropertyRef cat_property, uint8_t level) {
   }
 }
 
-// Adds a point for every interval passed since cat_property->seconds; the leftover seconds count towards the next one.
+// Moves the level a point (options.direction) for every interval passed since cat_property->seconds; the leftover
+// seconds count towards the next one.
 static void prv_count(CatPropertyRef cat_property) {
   uint32_t now = clock_get_seconds(cat_property->clock);
   if (now == 0) {
@@ -75,7 +77,13 @@ static void prv_count(CatPropertyRef cat_property) {
   }
   cat_property->seconds += points * cat_property->interval;
   cat_property->needs_save = true;
-  prv_set_level(cat_property, (uint8_t)MIN(cat_property->level + points, (uint32_t)CAT_PROPERTY_MAX_LEVEL));
+  uint32_t level = cat_property->level;
+  if (cat_property->direction == CAT_PROPERTY_COUNT_DOWN) {
+    level = level > points ? level - points : 0;
+  } else {
+    level = MIN(level + points, (uint32_t)CAT_PROPERTY_MAX_LEVEL);
+  }
+  prv_set_level(cat_property, (uint8_t)level);
 }
 
 CatPropertyRef cat_property_init(CatPropertyOptions options) {
@@ -92,6 +100,7 @@ CatPropertyRef cat_property_init(CatPropertyOptions options) {
   cat_property->did_change = options.did_change;
   cat_property->context = options.context;
   cat_property->default_level = options.default_level;
+  cat_property->direction = options.direction;
   cat_property->level = options.default_level; // kept if nothing is saved
   prv_load(cat_property);
   return cat_property;
