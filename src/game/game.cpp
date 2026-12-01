@@ -63,12 +63,16 @@ void game_update(GameRef game) {
   if (!game) {
     return;
   }
-  menu_update(game->menu); // first: hiding clears its frame before the layers under it redraw
+  stats_update(game->stats);
+  cat_update(game->cat);
+  menu_update(game->menu); // reads the dial: may show or hide the menu
+
+  menu_draw(game->menu); // first: hiding clears its frame before the layers under it redraw
   if (menu_is_visible(game->menu)) {
     return; // the layers under it stay covered
   }
-  stats_update(game->stats);
-  cat_update(game->cat);
+  stats_draw(game->stats);
+  cat_draw(game->cat);
 }
 
 void game_will_go_to_sleep(GameRef game, RunloopSleep reason) {

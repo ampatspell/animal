@@ -86,7 +86,7 @@ void menu_layer_set_visible(MenuLayerRef menu_layer, bool visible) {
   menu_layer->visible = visible;
 }
 
-// Moves the highlight step cells down (negative: up), wrapping around; the next update redraws.
+// Moves the highlight step cells down (negative: up), wrapping around; the next draw redraws.
 static void prv_highlight(MenuLayerRef menu_layer, int8_t step) {
   if (menu_layer->cell_count == 0) {
     return;
@@ -132,6 +132,12 @@ void menu_layer_update(MenuLayerRef menu_layer) {
     return;
   }
   prv_handle_buttons(menu_layer);
+}
+
+void menu_layer_draw(MenuLayerRef menu_layer) {
+  if (!menu_layer) {
+    return;
+  }
   bool changed = menu_layer->visible != menu_layer->on_screen; // shown or hidden since the last draw
   bool stale = menu_layer->visible && menu_layer->needs_render;
   if (!changed && !stale) {

@@ -18,7 +18,7 @@ typedef struct {
 // the other layers while it's visible: a double border and its cells (menu_cell.h) stacked from the top, one of them
 // highlighted. Starts hidden, with no cells and the first cell highlighted; menu_layer_add_cell adds them. It reads the
 // dial in menu_layer_update: while hidden, pressing shows the menu; while shown, rolling moves the highlight (wrapping
-// around) and pressing selects the highlighted cell. Only menu_layer_update draws (one partial refresh, in the
+// around) and pressing selects the highlighted cell. Only menu_layer_draw draws (one partial refresh, in the
 // display's current EPD mode), only inside its frame. It doesn't keep what was under it: on hiding it clears its frame
 // to white, and whoever drew there redraws (the game marks the other layers dirty and doesn't update them while the
 // menu is visible). Returns NULL if device is NULL, frame is empty or allocation fails.
@@ -34,14 +34,17 @@ bool menu_layer_add_cell(MenuLayerRef menu_layer, MenuCellRef cell);
 // Shown or hidden; false for NULL.
 bool menu_layer_is_visible(MenuLayerRef menu_layer);
 
-// Shows the menu (the next update draws it) or hides it (the next update clears its frame). No-op if unchanged, and
-// for NULL.
+// Shows the menu (the next menu_layer_draw draws it) or hides it (the next menu_layer_draw clears its frame). No-op if
+// unchanged, and for NULL.
 void menu_layer_set_visible(MenuLayerRef menu_layer, bool visible);
 
-// Call on every loop while awake, after the buttons were read and before the layers under it: handles the dial, then
-// draws the menu if it was just shown or its highlight
-// moved, clears its frame if it was just hidden, otherwise draws nothing. No-op for NULL.
+// Call on every loop while awake, after the buttons were read: handles the dial (shows the menu, moves the highlight,
+// selects). Draws nothing. No-op for NULL.
 void menu_layer_update(MenuLayerRef menu_layer);
+
+// Call on every loop while awake, after menu_layer_update and before the layers under it draw: draws the menu if it was
+// just shown or its highlight moved, clears its frame if it was just hidden, otherwise draws nothing. No-op for NULL.
+void menu_layer_draw(MenuLayerRef menu_layer);
 
 // The board started or woke up (see DeviceWake); passed on from game_did_woke_up. Nothing to do yet. No-op for NULL.
 void menu_layer_did_woke_up(MenuLayerRef menu_layer, DeviceWake wake);

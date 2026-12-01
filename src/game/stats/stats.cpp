@@ -33,7 +33,13 @@ void stats_update(StatsRef stats) {
   if (!stats) {
     return;
   }
-  stats_layer_update(stats->stats_layer);
+}
+
+void stats_draw(StatsRef stats) {
+  if (!stats) {
+    return;
+  }
+  stats_layer_draw(stats->stats_layer);
 }
 
 void stats_mark_dirty(StatsRef stats) {

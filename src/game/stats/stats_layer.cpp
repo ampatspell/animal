@@ -37,7 +37,7 @@ DeviceRect stats_layer_get_frame(StatsLayerRef stats_layer) {
   return stats_layer->frame;
 }
 
-void stats_layer_update(StatsLayerRef stats_layer) {
+void stats_layer_draw(StatsLayerRef stats_layer) {
   if (!stats_layer || !stats_layer->needs_render) {
     return;
   }

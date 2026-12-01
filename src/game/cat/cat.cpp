@@ -14,7 +14,7 @@ CatRef cat_init(CatOptions options) {
   GUARD_OPTIONS(options.stats_height < display.height, "Cat: stats_height %d leaves no room", options.stats_height);
   ALLOC_REF(CatRef, cat);
 
-  cat->cat_state = cat_state_init();
+  cat->cat_state = cat_state_init(CatStateOptions{.clock = device_get_clock(options.device)});
   GUARD_INIT(cat->cat_state, cat_deinit, cat);
 
   cat->cat_layer = cat_layer_init(CatLayerOptions{
@@ -37,7 +37,13 @@ void cat_update(CatRef cat) {
     return;
   }
   cat_state_update(cat->cat_state);
-  cat_layer_update(cat->cat_layer);
+}
+
+void cat_draw(CatRef cat) {
+  if (!cat) {
+    return;
+  }
+  cat_layer_draw(cat->cat_layer);
 }
 
 void cat_mark_dirty(CatRef cat) {

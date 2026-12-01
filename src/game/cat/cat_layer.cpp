@@ -39,7 +39,7 @@ CatLayerRef cat_layer_init(CatLayerOptions options) {
       .animation = CAT_ANIMATION_IDLE,
   });
   GUARD_INIT(cat_layer->cat_animation, cat_layer_deinit, cat_layer);
-  cat_animation_start(cat_layer->cat_animation); // the first cat_layer_update draws
+  cat_animation_start(cat_layer->cat_animation); // the first cat_layer_draw draws
 
   return cat_layer;
 }
@@ -51,7 +51,7 @@ DeviceRect cat_layer_get_frame(CatLayerRef cat_layer) {
   return cat_layer->frame;
 }
 
-void cat_layer_update(CatLayerRef cat_layer) {
+void cat_layer_draw(CatLayerRef cat_layer) {
   if (!cat_layer) {
     return;
   }

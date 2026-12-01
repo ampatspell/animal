@@ -11,15 +11,19 @@ typedef struct {
 } CatOptions;
 
 // The pet. Owns its state (cat_state.h) and the cat layer (cat_layer.h), and places the layer: the display below the
-// stats, the cat centred in it. cat_init draws nothing; cat_update draws. Returns NULL if device is NULL, stats_height
+// stats, the cat centred in it. cat_init draws nothing; cat_draw draws. Returns NULL if device is NULL, stats_height
 // leaves no room or allocation fails.
 CatRef cat_init(CatOptions options);
 
-// Call on every loop while awake and not covered by the menu: updates its state (cat_state.h), then draws the cat when
-// its frame changes. No-op for NULL.
+// Call on every loop while awake, also while the menu covers it: updates its state (cat_state.h). Draws nothing. No-op
+// for NULL.
 void cat_update(CatRef cat);
 
-// Its layer has to be drawn again (something drew over it): the next cat_update draws it. No-op for NULL.
+// Call on every loop while awake and not covered by the menu, after cat_update: draws the cat when its frame changes
+// (the animation only moves on while this is called). No-op for NULL.
+void cat_draw(CatRef cat);
+
+// Its layer has to be drawn again (something drew over it): the next cat_draw draws it. No-op for NULL.
 void cat_mark_dirty(CatRef cat);
 
 // The board started or woke up (see DeviceWake); passed on from game_did_woke_up to its state and layer. No-op for

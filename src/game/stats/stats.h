@@ -10,16 +10,20 @@ typedef struct {
 } StatsOptions;
 
 // The pet's stats. Owns the stats layer (stats_layer.h) and places it: a 36 px strip across the top of the display.
-// stats_init draws nothing; stats_update draws. Returns NULL if device is NULL or allocation fails.
+// stats_init draws nothing; stats_draw draws. Returns NULL if device is NULL or allocation fails.
 StatsRef stats_init(StatsOptions options);
 
 // Height of the strip its layer takes across the top of the display, px (36). 0 for NULL.
 uint16_t stats_get_height(StatsRef stats);
 
-// Call on every loop while awake and not covered by the menu: draws the layer when it has to. No-op for NULL.
+// Call on every loop while awake, also while the menu covers it. Nothing to do yet. No-op for NULL.
 void stats_update(StatsRef stats);
 
-// Its layer has to be drawn again (something drew over it): the next stats_update draws it. No-op for NULL.
+// Call on every loop while awake and not covered by the menu, after stats_update: draws the layer when it has to.
+// No-op for NULL.
+void stats_draw(StatsRef stats);
+
+// Its layer has to be drawn again (something drew over it): the next stats_draw draws it. No-op for NULL.
 void stats_mark_dirty(StatsRef stats);
 
 // The board started or woke up (see DeviceWake); passed on from game_did_woke_up to its layer. No-op for NULL.
