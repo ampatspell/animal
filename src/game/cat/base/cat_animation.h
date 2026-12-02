@@ -25,6 +25,7 @@ typedef struct {
 // frame with cat_spritesheet_render_frame, one partial refresh; call it inside your own startWrite/endWrite to draw
 // more in the same refresh); the other functions change what it draws next. Starts stopped on the first frame of
 // options.animation. Returns NULL if spritesheet is NULL, the animation is out of range or allocation fails.
+// Owned by the animation queue (cat_animation_queue.h).
 CatAnimationRef cat_animation_init(CatAnimationOptions options);
 
 // Like cat_animation_init, but plays the cat centred on its device's display; options.x and y are ignored.

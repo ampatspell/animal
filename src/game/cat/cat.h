@@ -17,6 +17,7 @@ typedef struct {
 // (CAT_POOPING_TIMES), and when she wakes up, jumping once, each after the one on
 // screen finishes. cat_init draws nothing; cat_draw draws. Returns NULL if device is NULL, stats_height leaves no room
 // or allocation fails.
+// Owned by the game (game.h).
 CatRef cat_init(CatOptions options);
 
 // Its state (cat_state.h); owned by the cat, valid until cat_deinit. NULL for NULL.

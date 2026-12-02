@@ -16,6 +16,7 @@ typedef struct {
 // A small battery with BATTERY_LAYER_STEPS bars, of which it fills the number set with battery_layer_set_steps
 // (starts at -1). Draws only when battery_layer_render is called. battery_layer_init draws nothing. Returns NULL if
 // device is NULL, frame is empty or allocation fails.
+// Owned by the battery (battery.h).
 BatteryLayerRef battery_layer_init(BatteryLayerOptions options);
 
 // The frame given at init. All zero for NULL.

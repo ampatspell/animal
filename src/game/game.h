@@ -16,6 +16,7 @@ typedef struct {
 // intro shows on the very first run (and after "reset all") instead: while it's up it reads the dial (a press finishes
 // it) and nothing else draws. Owns all four, and the sleep screen (sleep.h); game_update and game_draw drive
 // them. game_init draws nothing. Returns NULL if device is NULL or allocation fails.
+// Owned by the app (app.h).
 GameRef game_init(GameOptions options);
 
 // The board started or woke up (see DeviceWake); passed on to the stats, the cat and the menu, and on to their layers.

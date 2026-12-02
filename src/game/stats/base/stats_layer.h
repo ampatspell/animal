@@ -18,6 +18,7 @@ typedef struct {
 // (stats_item.h) side by side in equal widths. Starts with no items. stats_layer_init draws nothing; the first
 // stats_layer_draw draws (one partial refresh, in the display's current EPD mode). Draws only inside its frame.
 // Returns NULL if device is NULL, frame is empty or allocation fails.
+// Owned by the stats (stats.h).
 StatsLayerRef stats_layer_init(StatsLayerOptions options);
 
 // The area it draws in, px. All 0 for NULL.

@@ -22,6 +22,7 @@ typedef struct {
 // sketch); it's cleared on power-on and reset, and dropped after 25 minutes without a sample. power_init takes a
 // sample if the newest is about a minute old (or there's none); power_update takes the next ones while awake.
 // Call after M5.begin(); create only one (the history is shared). Returns NULL if clock is NULL or allocation fails.
+// Owned by the device (device.h; device_get_power).
 PowerRef power_init(PowerOptions options);
 
 // Call once per loop while awake: takes a sample once a minute. No-op for NULL.

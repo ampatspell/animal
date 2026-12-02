@@ -20,6 +20,7 @@ typedef struct {
 // (and after intro_reset), and never again after the dial press that finishes it. While it's visible the game draws
 // nothing else and doesn't open the menu. intro_init draws nothing; intro_draw draws. Returns NULL if device is NULL
 // or allocation fails.
+// Owned by the game (game.h).
 IntroRef intro_init(IntroOptions options);
 
 // Showing (not seen yet); false for NULL.

@@ -29,6 +29,7 @@ typedef struct {
 // one comes back: the one options.choose_looping picks, or the one set with cat_animation_queue_loop. Starts stopped on
 // the first frame of choose_looping's pick (or options.animation). Returns NULL if spritesheet is NULL, the animation
 // is out of range or allocation fails.
+// Owned by the cat layer (cat_layer.h).
 CatAnimationQueueRef cat_animation_queue_init(CatAnimationQueueOptions options);
 
 // Plays animation `times` times once the one on screen (and anything queued before it) has finished, then goes back to

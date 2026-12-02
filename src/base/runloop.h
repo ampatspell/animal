@@ -41,6 +41,7 @@ typedef struct {
 // device_get_wake before drawing at startup, so a timer wake-up doesn't touch the screen. Deep sleep restarts the
 // sketch on waking, so runloop_update normally doesn't return when it sleeps; if sleep can't be armed it carries on
 // awake. Returns NULL if device is NULL or allocation fails.
+// Owned by the app (app.h).
 RunloopRef runloop_init(RunloopOptions options);
 
 // Call once per loop: runs device_update, tracks button activity, calls the handlers and sleeps once the board has

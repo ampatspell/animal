@@ -53,6 +53,7 @@ typedef struct {
 // nothing changes; if it went backwards (e.g. a re-upload with an older time) counting starts over from now. Returns
 // NULL if clock or key is NULL, key is too long, there's a step but seconds is 0, default_level is above
 // CAT_PROPERTY_MAX_LEVEL or allocation fails.
+// Owned by the cat's state (cat_state.h).
 CatPropertyRef cat_property_init(CatPropertyOptions options);
 
 // Its key (CatPropertyOptions.key), e.g. for logging. NULL for NULL.

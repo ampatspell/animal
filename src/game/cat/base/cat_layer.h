@@ -20,6 +20,7 @@ typedef struct {
 // each starting only once the one on screen has finished its loop. The cat covers only its own square: what's left of
 // the frame around it isn't drawn. cat_layer_init draws nothing; cat_layer_draw draws. Returns NULL if device is NULL,
 // the cat doesn't fit in frame or allocation fails.
+// Owned by the cat (cat.h).
 CatLayerRef cat_layer_init(CatLayerOptions options);
 
 // The area it draws in (options.frame), px. All 0 for NULL.

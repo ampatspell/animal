@@ -127,6 +127,7 @@ void ticker_deinit(TickerRef ticker);
   - Several: a struct of function pointers passed by value; any member may be NULL.
 - UI components take one options struct by value, each field commented (units, constraints).
 - Document non-obvious behaviour in the header comment: when handlers fire (and don't), what 0/NULL means.
+- End the `_init` comment with who owns it, e.g. `// Owned by the game (game.h).` (or who creates it and who it's handed to).
 - No classes, no `new`/`delete`, no exceptions, no STL in module APIs.
 
 ### Implementation

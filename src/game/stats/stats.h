@@ -13,6 +13,7 @@ typedef struct {
 
 // The pet's stats. Owns the stats layer (stats_layer.h) and places it: a 36 px strip across the top of the display.
 // stats_init draws nothing; stats_draw draws. Returns NULL if device is NULL or allocation fails.
+// Owned by the game (game.h).
 StatsRef stats_init(StatsOptions options);
 
 // Height of the strip its layer takes across the top of the display, px (36). 0 for NULL.

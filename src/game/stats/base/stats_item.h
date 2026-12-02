@@ -15,6 +15,7 @@ typedef struct {
 // in proportion to the level (empty at 0, full at CAT_PROPERTY_MAX_LEVEL). Fits a frame 40 x 36 px (five across the
 // strip). Draws only when the stats layer asks (stats_item_render). Returns NULL if icon is out of range, property is
 // NULL or allocation fails.
+// Created by the stats (stats.h) and owned by the stats layer it's added to (stats_layer_add_item).
 StatsItemRef stats_item_init(StatsItemOptions options);
 
 // The level changed since the last stats_item_render (or it was never drawn). false for NULL.

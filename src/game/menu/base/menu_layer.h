@@ -31,6 +31,7 @@ typedef struct {
 // keep what was under it: on hiding it clears its frame to white, and whoever drew there redraws (the game marks the
 // other layers dirty and doesn't update them while the menu is visible). Returns NULL if device is NULL, frame is empty
 // or allocation fails.
+// Owned by the menu (menu.h).
 MenuLayerRef menu_layer_init(MenuLayerOptions options);
 
 // The area it draws in, px. All 0 for NULL.

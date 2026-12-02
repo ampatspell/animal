@@ -14,6 +14,7 @@ typedef struct {
 // the strip the stats take at the top of the display. Nothing draws it in the game loop: the sleep screen
 // (sleep.h) owns it and calls battery_draw inside the full refresh before a sleep. battery_init draws nothing.
 // Returns NULL if device is NULL, stats_height is 0 or allocation fails.
+// Owned by the sleep screen (sleep.h).
 BatteryRef battery_init(BatteryOptions options);
 
 // The bars the battery shows for the charge now (power_get_level): 0-BATTERY_LAYER_STEPS (10), rounded up so

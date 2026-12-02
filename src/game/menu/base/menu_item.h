@@ -20,6 +20,7 @@ typedef struct {
 
 // One row of the menu (menu_layer.h): a title, and what happens when it's selected. Draws only when the menu asks
 // (menu_item_render). Returns NULL if title is NULL or allocation fails.
+// Created by the menu (menu.h) and owned by the menu layer it's added to (menu_layer_add_item).
 MenuItemRef menu_item_init(MenuItemOptions options);
 
 // Its title; NULL for NULL.

@@ -15,6 +15,7 @@ typedef struct {
 // hides it (intro_layer_set_visible). Only intro_layer_draw draws (one partial refresh, in the display's current EPD
 // mode, or part of the caller's), only inside its frame. It doesn't keep what was under it: on hiding it clears its
 // frame to white, and whoever drew there redraws. Returns NULL if device is NULL, frame is empty or allocation fails.
+// Owned by the intro (intro.h).
 IntroLayerRef intro_layer_init(IntroLayerOptions options);
 
 // Shows it (the next intro_layer_draw draws it) or hides it (the next intro_layer_draw clears its frame). No-op if

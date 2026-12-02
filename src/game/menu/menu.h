@@ -40,6 +40,7 @@ typedef struct {
 // item: an action calls did_select and hides the menu, "close menu" or the top button just hides it (both call
 // did_hide). Starts hidden. menu_init draws nothing; menu_draw draws. Returns NULL if device is NULL or allocation
 // fails.
+// Owned by the game (game.h).
 MenuRef menu_init(MenuOptions options);
 
 // Shown or hidden; false for NULL.

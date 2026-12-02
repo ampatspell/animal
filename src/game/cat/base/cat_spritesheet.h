@@ -14,6 +14,7 @@ typedef struct {
 // Draws the cat (cat_frames.h) on the device's display: one frame at a time, CAT_FRAME_WIDTH x CAT_FRAME_HEIGHT
 // pixels scaled up by options.scale, black on white (the whole square is drawn, so it covers whatever was there).
 // cat_spritesheet_init draws nothing. Returns NULL if device is NULL, scale is out of range or allocation fails.
+// Owned by the cat layer (cat_layer.h).
 CatSpritesheetRef cat_spritesheet_init(CatSpritesheetOptions options);
 
 // The device given to cat_spritesheet_init. NULL for NULL.

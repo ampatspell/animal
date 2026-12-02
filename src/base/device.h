@@ -22,6 +22,7 @@ typedef struct {
 // wall clock (battery-backed RTC, see clock.h) and the battery (power.h).
 // Create it first; everything else uses M5.* after it. Create only one; returns NULL if the RTC is missing or
 // allocation fails.
+// Owned by the app (app.h).
 DeviceRef device_init(void);
 
 // Why the sketch is running.
