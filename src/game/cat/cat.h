@@ -36,8 +36,8 @@ bool cat_wake_up(CatRef cat);
 // There's a mess to clean up (the mess level is above 0); false for NULL.
 bool cat_has_mess(CatRef cat);
 
-// Care: each changes her levels (cat_state_feed, ...: the rules and amounts are in cat_state.h) and queues the matching
-// animation, which plays once the one on screen finishes its loop. No-op for NULL.
+// Care: each changes her levels (cat_state_feed, ...: the rules and amounts are in cat_state.cpp) and queues the
+// matching animation, which plays once the one on screen finishes its loop. No-op for NULL.
 void cat_feed(CatRef cat);       // eating
 void cat_give_water(CatRef cat); // drinking
 void cat_play(CatRef cat);       // jumping, then now and then hot once

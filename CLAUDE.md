@@ -48,18 +48,18 @@ The stats layer shows the cat's levels side by side, one [src/game/stats/base/st
 
 ### The cat's state
 
-The cat owns its state ([src/game/cat/cat_state.cpp](src/game/cat/cat_state.cpp)): a food, water, fun, love, potty, mess and sleepiness level, each a [src/game/cat/base/cat_property.cpp](src/game/cat/base/cat_property.cpp), 0-100, moving one every `CAT_STATE_<LEVEL>_SECONDS` of wall time from `CAT_STATE_<LEVEL>_DEFAULT`. It's worked out from the RTC clock (so it counts through sleep and power-off) and kept in NVS (namespace `cat`, keys `<key>`, `<key>_s` for the time, `<key>_d` for the way it's going, `<key>_p` for paused).
+The cat owns its state ([src/game/cat/cat_state.cpp](src/game/cat/cat_state.cpp)): a food, water, fun, love, potty, mess and sleepiness level, each a [src/game/cat/base/cat_property.cpp](src/game/cat/base/cat_property.cpp), 0-100, moving one every `<LEVEL>_SECONDS` of wall time from `<LEVEL>_DEFAULT`. It's worked out from the RTC clock (so it counts through sleep and power-off) and kept in NVS (namespace `cat`, keys `<key>`, `<key>_s` for the time, `<key>_d` for the way it's going, `<key>_p` for paused).
 
 - Each property takes a step function (`CatPropertyStep`), called once per point of time and free to flip the way it's going: food, water, fun and love use `cat_property_step_down`, potty `cat_property_step_up`, sleepiness `cat_property_step_cycle` (up while she's awake, down while she's asleep, turning round at 100 and 0, also mid catch-up). The mess has no step.
-- A full potty is a poop: potty to 0, mess + `CAT_STATE_POOP_MESS`. The potty only rises while she's digesting: it's paused (`cat_property_set_paused`) from a poop until she eats or drinks.
-- All the game's rules and amounts (`CAT_STATE_*`) are in `cat_state.h`; the levels are reached with `cat_state_get_property` / `cat_state_get_level` by `CatStateLevel`.
+- A full potty is a poop: potty to 0, mess + `POOP_MESS`. The potty only rises while she's digesting: it's paused (`cat_property_set_paused`) from a poop until she eats or drinks.
+- All the game's rules and amounts (`<LEVEL>_SECONDS`, `EAT_*`, `PLAY_*`, `MOOD_*`, …) are defined at the top of `cat_state.cpp`; the levels are reached with `cat_state_get_property` / `cat_state_get_level` by `CatStateLevel`.
 - The state reports `did_poop` (the cat plays pooping a few times), and `did_fall_asleep` / `did_woke_up` when sleepiness turns round (the cat plays jumping once on `did_woke_up`; nothing listens to `did_fall_asleep`).
 
 ### Animation
 
 [src/game/cat/base/cat_spritesheet.cpp](src/game/cat/base/cat_spritesheet.cpp) draws the frames: `cat_spritesheet_render_frame(spritesheet, animation, frame, x, y)` at the scale (1-3x) given to `cat_spritesheet_init`. [src/game/cat/base/cat_animation.cpp](src/game/cat/base/cat_animation.cpp) plays them at the position given to `cat_animation_init` (set/get the animation, start from the current frame, stop on it, rewind; `cat_animation_update`, called from the loop, does all the drawing). [src/game/cat/base/cat_animation_queue.cpp](src/game/cat/base/cat_animation_queue.cpp) creates and owns one (taking its `did_finish_loop`) and never cuts an animation short: `cat_animation_queue_play` queues an animation for a few loops, `cat_animation_queue_loop` sets the one that loops when nothing is queued; start, stop, update, mark-dirty and the getters pass on to the player. The cat layer owns the spritesheet (2x) and the queue (it uses only the queue); `cat_layer_play` / `cat_layer_loop` pass on to it.
 
-What loops is her mood: the queue asks its `choose_looping` handler at init and at the end of every loop with nothing queued, and the cat answers with `cat_state_get_mood` (her most pressing need, from the `CAT_STATE_MOOD_*` thresholds: sleeping while asleep, then thirsty, hungry, pooped, crying, sad, bored, sleepy, happy, else idle). Now and then on a dial wake-up while she's awake (1 in `CAT_WEATHER_CHANCE`), she plays hot or cold once.
+What loops is her mood: the queue asks its `choose_looping` handler at init and at the end of every loop with nothing queued, and the cat answers with `cat_state_get_mood` (her most pressing need, from the `MOOD_*` thresholds: sleeping while asleep, then thirsty, hungry, pooped, crying, sad, bored, sleepy, happy, else idle). Now and then on a dial wake-up while she's awake (1 in `CAT_WEATHER_CHANCE`), she plays hot or cold once.
 
 ### Menu
 

@@ -1,6 +1,65 @@
 #include "cat_state.h"
 #include "../../base/util.h"
 
+// Each level moves by one every <LEVEL>_SECONDS of wall time (at 60, all the way takes 100 minutes): food,
+// water, fun and love go down, potty goes up, sleepiness goes up and down, the mess stays. Each starts at
+// <LEVEL>_DEFAULT the first time and after a reset.
+
+// Food: CAT_PROPERTY_MAX_LEVEL (full) down to 0 (starving).
+#define FOOD_SECONDS 5
+#define FOOD_DEFAULT 100
+
+// Water: CAT_PROPERTY_MAX_LEVEL (quenched) down to 0 (parched).
+#define WATER_SECONDS 5
+#define WATER_DEFAULT 100
+
+// Fun: CAT_PROPERTY_MAX_LEVEL (entertained) down to 0 (bored).
+#define FUN_SECONDS 6
+#define FUN_DEFAULT 100
+
+// Love: CAT_PROPERTY_MAX_LEVEL (adored) down to 0 (lonely).
+#define LOVE_SECONDS 8
+#define LOVE_DEFAULT 100
+
+// Potty: 0 (just been) up to CAT_PROPERTY_MAX_LEVEL (has to go), but only while she's digesting: it's paused
+// (cat_property_set_paused) until she eats or drinks, then rises with time. When it gets there the cat poops: potty
+// goes back to 0, pauses until her next meal or drink, and the mess goes up by POOP_MESS.
+#define POTTY_SECONDS 4
+#define POTTY_DEFAULT 0
+
+// Mess: 0 (clean) up to CAT_PROPERTY_MAX_LEVEL (filthy). Doesn't move with time (no step): only pooping raises it, and
+// cleaning up (cat_state_clean) lowers it.
+#define MESS_DEFAULT 0
+#define POOP_MESS 25 // mess added by each poop: four make it filthy
+
+// Sleepiness: a cycle (cat_property_step_cycle). Awake, it goes up from 0 (rested) one point every
+// SLEEPINESS_SECONDS; at CAT_PROPERTY_MAX_LEVEL (exhausted) she falls asleep, and it goes down one point
+// every SLEEPINESS_RECOVER_SECONDS; at 0 she wakes up and it goes up again (cat_state_is_asleep). At 576 and
+// 288 she's awake about 16 hours and asleep about 8.
+#define SLEEPINESS_SECONDS 7
+#define SLEEPINESS_RECOVER_SECONDS 3
+#define SLEEPINESS_DEFAULT 0
+
+// What the care actions do on the side, in level points (the main level is filled or emptied).
+#define WAKE_UP_LOVE 20   // love lost when she's woken up early (cat_state_wake_up)
+#define EAT_THIRST 5      // water eating takes away: it makes her a bit thirsty
+#define EAT_POTTY 20      // potty eating adds: she needs to poop sooner
+#define DRINK_POTTY 15    // potty drinking adds: she needs to poop sooner
+#define PLAY_HUNGER 12    // food playing takes away: it makes her a bit hungry
+#define PLAY_THIRST 16    // water playing takes away: it makes her a bit thirsty
+#define PLAY_SLEEPINESS 5 // sleepiness playing adds (while she's awake): it tires her
+
+// Mood thresholds (cat_state_get_mood), levels 0 to CAT_PROPERTY_MAX_LEVEL.
+#define MOOD_SLEEPY 80 // sleepiness at or above, awake: sleepy
+#define MOOD_NEEDY 20  // food or water at or below: hungry / thirsty
+#define MOOD_MESSY 50  // mess at or above: pooped
+#define MOOD_LONELY 10 // love at or below: crying
+#define MOOD_SAD 30    // love at or below: sad
+#define MOOD_BORED 30  // fun at or below: bored
+// Food, water, fun and love at or above, sleepiness at or below 100 - this: happy (a mess below MOOD_MESSY
+// doesn't matter).
+#define MOOD_CONTENT 70
+
 // How each level is made (cat_property.h), in CatStateLevel order.
 typedef struct {
   const char *key;       // name in the log and in flash (CatPropertyOptions.key)
@@ -12,14 +71,13 @@ typedef struct {
 } CatStateLevelSpec;
 
 static const CatStateLevelSpec s_levels[CAT_STATE_COUNT] = {
-    {"food", cat_property_step_down, CAT_STATE_FOOD_SECONDS, 0, CAT_STATE_FOOD_DEFAULT},
-    {"water", cat_property_step_down, CAT_STATE_WATER_SECONDS, 0, CAT_STATE_WATER_DEFAULT},
-    {"fun", cat_property_step_down, CAT_STATE_FUN_SECONDS, 0, CAT_STATE_FUN_DEFAULT},
-    {"love", cat_property_step_down, CAT_STATE_LOVE_SECONDS, 0, CAT_STATE_LOVE_DEFAULT},
-    {"potty", cat_property_step_up, CAT_STATE_POTTY_SECONDS, 0, CAT_STATE_POTTY_DEFAULT, true}, // nothing to digest
-    {"mess", NULL, 0, 0, CAT_STATE_MESS_DEFAULT},
-    {"sleepiness", cat_property_step_cycle, CAT_STATE_SLEEPINESS_SECONDS, CAT_STATE_SLEEPINESS_RECOVER_SECONDS,
-     CAT_STATE_SLEEPINESS_DEFAULT},
+    {"food", cat_property_step_down, FOOD_SECONDS, 0, FOOD_DEFAULT},
+    {"water", cat_property_step_down, WATER_SECONDS, 0, WATER_DEFAULT},
+    {"fun", cat_property_step_down, FUN_SECONDS, 0, FUN_DEFAULT},
+    {"love", cat_property_step_down, LOVE_SECONDS, 0, LOVE_DEFAULT},
+    {"potty", cat_property_step_up, POTTY_SECONDS, 0, POTTY_DEFAULT, true}, // nothing to digest
+    {"mess", NULL, 0, 0, MESS_DEFAULT},
+    {"sleepiness", cat_property_step_cycle, SLEEPINESS_SECONDS, SLEEPINESS_RECOVER_SECONDS, SLEEPINESS_DEFAULT},
 };
 
 struct CatState {
@@ -75,7 +133,7 @@ static void prv_poop_if_needed(CatStateRef cat_state) {
   LOG_INFO("Cat pooped");
   cat_property_set_level(prv_property(cat_state, CAT_STATE_POTTY), 0);
   cat_property_set_paused(prv_property(cat_state, CAT_STATE_POTTY), true); // empty: waits for her next meal
-  cat_property_adjust(prv_property(cat_state, CAT_STATE_MESS), CAT_STATE_POOP_MESS);
+  cat_property_adjust(prv_property(cat_state, CAT_STATE_MESS), POOP_MESS);
   if (cat_state->handlers.did_poop) {
     cat_state->handlers.did_poop(cat_state, cat_state->context);
   }
@@ -136,7 +194,7 @@ bool cat_state_wake_up(CatStateRef cat_state) {
   if (!cat_state || !cat_property_set_counting_down(prv_property(cat_state, CAT_STATE_SLEEPINESS), false)) {
     return false;
   }
-  cat_property_adjust(prv_property(cat_state, CAT_STATE_LOVE), -CAT_STATE_WAKE_UP_LOVE);
+  cat_property_adjust(prv_property(cat_state, CAT_STATE_LOVE), -WAKE_UP_LOVE);
   LOG_INFO("Cat woken up early");
   return true;
 }
@@ -146,8 +204,8 @@ void cat_state_feed(CatStateRef cat_state) {
     return;
   }
   cat_property_set_level(prv_property(cat_state, CAT_STATE_FOOD), CAT_PROPERTY_MAX_LEVEL);
-  cat_property_adjust(prv_property(cat_state, CAT_STATE_WATER), -CAT_STATE_EAT_THIRST);
-  cat_property_adjust(prv_property(cat_state, CAT_STATE_POTTY), CAT_STATE_EAT_POTTY);
+  cat_property_adjust(prv_property(cat_state, CAT_STATE_WATER), -EAT_THIRST);
+  cat_property_adjust(prv_property(cat_state, CAT_STATE_POTTY), EAT_POTTY);
   cat_property_set_paused(prv_property(cat_state, CAT_STATE_POTTY), false); // something to digest
 }
 
@@ -156,7 +214,7 @@ void cat_state_give_water(CatStateRef cat_state) {
     return;
   }
   cat_property_set_level(prv_property(cat_state, CAT_STATE_WATER), CAT_PROPERTY_MAX_LEVEL);
-  cat_property_adjust(prv_property(cat_state, CAT_STATE_POTTY), CAT_STATE_DRINK_POTTY);
+  cat_property_adjust(prv_property(cat_state, CAT_STATE_POTTY), DRINK_POTTY);
   cat_property_set_paused(prv_property(cat_state, CAT_STATE_POTTY), false); // something to digest
 }
 
@@ -165,10 +223,10 @@ void cat_state_play(CatStateRef cat_state) {
     return;
   }
   cat_property_set_level(prv_property(cat_state, CAT_STATE_FUN), CAT_PROPERTY_MAX_LEVEL);
-  cat_property_adjust(prv_property(cat_state, CAT_STATE_FOOD), -CAT_STATE_PLAY_HUNGER);
-  cat_property_adjust(prv_property(cat_state, CAT_STATE_WATER), -CAT_STATE_PLAY_THIRST);
+  cat_property_adjust(prv_property(cat_state, CAT_STATE_FOOD), -PLAY_HUNGER);
+  cat_property_adjust(prv_property(cat_state, CAT_STATE_WATER), -PLAY_THIRST);
   if (!cat_state_is_asleep(cat_state)) { // tires her only while she's awake
-    cat_property_adjust(prv_property(cat_state, CAT_STATE_SLEEPINESS), CAT_STATE_PLAY_SLEEPINESS);
+    cat_property_adjust(prv_property(cat_state, CAT_STATE_SLEEPINESS), PLAY_SLEEPINESS);
   }
 }
 
@@ -199,30 +257,30 @@ CatAnimation cat_state_get_mood(CatStateRef cat_state) {
   uint8_t love = cat_state_get_level(cat_state, CAT_STATE_LOVE);
   uint8_t mess = cat_state_get_level(cat_state, CAT_STATE_MESS);
   uint8_t sleepiness = cat_state_get_level(cat_state, CAT_STATE_SLEEPINESS);
-  if (water <= CAT_STATE_MOOD_NEEDY) { // thirst before hunger: she needs water more urgently
+  if (water <= MOOD_NEEDY) { // thirst before hunger: she needs water more urgently
     return CAT_ANIMATION_THIRSTY;
   }
-  if (food <= CAT_STATE_MOOD_NEEDY) {
+  if (food <= MOOD_NEEDY) {
     return CAT_ANIMATION_HUNGRY;
   }
-  if (mess >= CAT_STATE_MOOD_MESSY) {
+  if (mess >= MOOD_MESSY) {
     return CAT_ANIMATION_POOPED;
   }
-  if (love <= CAT_STATE_MOOD_LONELY) {
+  if (love <= MOOD_LONELY) {
     return CAT_ANIMATION_CRYING;
   }
-  if (love <= CAT_STATE_MOOD_SAD) {
+  if (love <= MOOD_SAD) {
     return CAT_ANIMATION_SAD;
   }
-  if (fun <= CAT_STATE_MOOD_BORED) {
+  if (fun <= MOOD_BORED) {
     return CAT_ANIMATION_BORED;
   }
-  if (sleepiness >= CAT_STATE_MOOD_SLEEPY) {
+  if (sleepiness >= MOOD_SLEEPY) {
     return CAT_ANIMATION_SLEEPY; // drowsy and a bit shivery, about to drop off
   }
-  if (food >= CAT_STATE_MOOD_CONTENT && water >= CAT_STATE_MOOD_CONTENT && fun >= CAT_STATE_MOOD_CONTENT &&
-      love >= CAT_STATE_MOOD_CONTENT && sleepiness <= CAT_PROPERTY_MAX_LEVEL - CAT_STATE_MOOD_CONTENT) {
-    return CAT_ANIMATION_HAPPY; // a mess too small to show (below CAT_STATE_MOOD_MESSY) doesn't spoil it
+  if (food >= MOOD_CONTENT && water >= MOOD_CONTENT && fun >= MOOD_CONTENT && love >= MOOD_CONTENT &&
+      sleepiness <= CAT_PROPERTY_MAX_LEVEL - MOOD_CONTENT) {
+    return CAT_ANIMATION_HAPPY; // a mess too small to show (below MOOD_MESSY) doesn't spoil it
   }
   return CAT_ANIMATION_IDLE;
 }
