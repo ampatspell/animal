@@ -32,13 +32,14 @@ typedef void (*CatPropertyHandler)(CatPropertyRef cat_property, void *context);
 typedef struct {
   ClockRef clock; // wall time for counting; must not be NULL and must outlive the property
   // Names it in the log and in flash (NVS namespace "cat": keys "<key>" for the level, "<key>_s" for the time,
-  // "<key>_d" for the way). 1-13 characters, unique among the cat's properties; must not be NULL and must outlive the
-  // property.
+  // "<key>_d" for the way, "<key>_p" for paused). 1-13 characters, unique among the cat's properties; must not be NULL
+  // and must outlive the property.
   const char *key;
   CatPropertyStep step; // how it moves with time; NULL: it doesn't, only by cat_property_set_level (e.g. the mess)
   uint32_t seconds; // seconds of wall time per point; must be > 0 with a step (under 10 lags while awake: see update)
   uint32_t down_seconds;         // seconds per point while going down (cat_property_step_cycle); 0: same as seconds
   uint8_t default_level;         // the level with nothing saved and after a reset; 0 if left out; <= MAX_LEVEL
+  bool default_paused;           // paused (cat_property_set_paused) with nothing saved and after a reset
   CatPropertyHandler did_change; // may be NULL
   void *context;                 // handed to did_change
 } CatPropertyOptions;
@@ -68,6 +69,14 @@ bool cat_property_is_counting_down(CatPropertyRef cat_property);
 // already went that way, and for NULL.
 bool cat_property_set_counting_down(CatPropertyRef cat_property, bool counting_down);
 
+// Paused: time passes without points (cat_property_set_paused). false for NULL.
+bool cat_property_is_paused(CatPropertyRef cat_property);
+
+// Pauses it (true: time passes without points, e.g. a potty with nothing to digest) or lets it count again from now
+// (false); the time so far still counts the old way. Saved in flash, so it lasts through sleep and power-off. Returns
+// false if unchanged, and for NULL.
+bool cat_property_set_paused(CatPropertyRef cat_property, bool paused);
+
 // Sets the level (e.g. full after eating); above CAT_PROPERTY_MAX_LEVEL is clamped to it. Saves it and calls
 // did_change. No-op if unchanged, and for NULL.
 void cat_property_set_level(CatPropertyRef cat_property, uint8_t level);
@@ -76,8 +85,8 @@ void cat_property_set_level(CatPropertyRef cat_property, uint8_t level);
 // for NULL.
 void cat_property_adjust(CatPropertyRef cat_property, int16_t delta);
 
-// Back to the start: options.default_level, going up, counting from now, nothing saved (doesn't touch flash: see
-// cat_property_erase_all). Calls did_change if the level or the way changed. No-op for NULL.
+// Back to the start: options.default_level, going up, options.default_paused, counting from now, nothing saved (doesn't
+// touch flash: see cat_property_erase_all). Calls did_change if the level or the way changed. No-op for NULL.
 void cat_property_reset(CatPropertyRef cat_property);
 
 // Deletes everything the cat's properties keep in flash (the whole NVS namespace "cat", including keys no property

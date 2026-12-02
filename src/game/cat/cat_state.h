@@ -41,8 +41,9 @@ typedef enum {
 #define CAT_STATE_LOVE_SECONDS 8
 #define CAT_STATE_LOVE_DEFAULT 50
 
-// Potty: 0 (just been) up to CAT_PROPERTY_MAX_LEVEL (has to go). When it gets there the cat poops: potty goes back to 0
-// and the mess goes up by CAT_STATE_POOP_MESS.
+// Potty: 0 (just been) up to CAT_PROPERTY_MAX_LEVEL (has to go), but only while she's digesting: it's paused
+// (cat_property_set_paused) until she eats or drinks, then rises with time. When it gets there the cat poops: potty
+// goes back to 0, pauses until her next meal or drink, and the mess goes up by CAT_STATE_POOP_MESS.
 #define CAT_STATE_POTTY_SECONDS 4
 #define CAT_STATE_POTTY_DEFAULT 0
 

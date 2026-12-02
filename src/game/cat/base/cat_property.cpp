@@ -12,12 +12,15 @@ struct CatProperty {
   const char *key;
   char seconds_key[CAT_PROPERTY_MAX_KEY + 3]; // "<key>_s"
   char down_key[CAT_PROPERTY_MAX_KEY + 3];    // "<key>_d"
+  char paused_key[CAT_PROPERTY_MAX_KEY + 3];  // "<key>_p"
   CatPropertyStep step;                       // NULL: doesn't move with time
   uint32_t interval;                          // seconds per point going up
   uint32_t down_interval;                     // seconds per point going down
   CatPropertyHandler did_change;
   void *context;
   uint8_t default_level; // with nothing saved and after a reset
+  bool default_paused;   // with nothing saved and after a reset
+  bool paused;           // time passes without points (cat_property_set_paused)
   uint8_t level;         // 0 to CAT_PROPERTY_MAX_LEVEL
   bool counting_down;    // the way it's going (the step's *down)
   uint32_t seconds;      // clock seconds the level is counted up to; 0: not started
@@ -52,6 +55,7 @@ static void prv_load(CatPropertyRef cat_property) {
   cat_property->level = MIN(prefs.getUChar(cat_property->key, cat_property->default_level), CAT_PROPERTY_MAX_LEVEL);
   cat_property->seconds = prefs.getULong(cat_property->seconds_key, 0);
   cat_property->counting_down = prefs.getUChar(cat_property->down_key, 0) != 0;
+  cat_property->paused = prefs.getUChar(cat_property->paused_key, cat_property->default_paused ? 1 : 0) != 0;
   prefs.end();
 }
 
@@ -64,6 +68,7 @@ static void prv_save(CatPropertyRef cat_property) {
   prefs.putUChar(cat_property->key, cat_property->level);
   prefs.putULong(cat_property->seconds_key, cat_property->seconds);
   prefs.putUChar(cat_property->down_key, cat_property->counting_down ? 1 : 0);
+  prefs.putUChar(cat_property->paused_key, cat_property->paused ? 1 : 0);
   prefs.end();
   cat_property->needs_save = false;
 }
@@ -106,6 +111,13 @@ static void prv_count(CatPropertyRef cat_property) {
     cat_property->needs_save = true;
     return;
   }
+  if (cat_property->paused) { // time passes without points: counting picks up from now when it's unpaused
+    if (cat_property->seconds != now) {
+      cat_property->seconds = now;
+      cat_property->needs_save = true;
+    }
+    return;
+  }
   uint32_t seconds = cat_property->seconds;
   uint8_t level = cat_property->level;
   bool down = cat_property->counting_down;
@@ -137,13 +149,16 @@ CatPropertyRef cat_property_init(CatPropertyOptions options) {
   cat_property->key = options.key;
   snprintf(cat_property->seconds_key, sizeof(cat_property->seconds_key), "%s_s", options.key);
   snprintf(cat_property->down_key, sizeof(cat_property->down_key), "%s_d", options.key);
+  snprintf(cat_property->paused_key, sizeof(cat_property->paused_key), "%s_p", options.key);
   cat_property->step = options.step;
   cat_property->interval = options.seconds;
   cat_property->down_interval = options.down_seconds > 0 ? options.down_seconds : options.seconds;
   cat_property->did_change = options.did_change;
   cat_property->context = options.context;
   cat_property->default_level = options.default_level;
-  cat_property->level = options.default_level; // kept if nothing is saved
+  cat_property->default_paused = options.default_paused;
+  cat_property->paused = options.default_paused; // kept if nothing is saved
+  cat_property->level = options.default_level;   // kept if nothing is saved
   prv_load(cat_property);
   return cat_property;
 }
@@ -175,6 +190,21 @@ bool cat_property_set_counting_down(CatPropertyRef cat_property, bool counting_d
   return true;
 }
 
+bool cat_property_is_paused(CatPropertyRef cat_property) {
+  return cat_property && cat_property->paused;
+}
+
+bool cat_property_set_paused(CatPropertyRef cat_property, bool paused) {
+  if (!cat_property || cat_property->paused == paused) {
+    return false;
+  }
+  prv_count(cat_property); // the time so far still counts the old way
+  cat_property->paused = paused;
+  LOG_INFO("Cat %s %s", cat_property->key, paused ? "paused" : "counting again");
+  prv_save(cat_property);
+  return true;
+}
+
 void cat_property_set_level(CatPropertyRef cat_property, uint8_t level) {
   if (!cat_property) {
     return;
@@ -199,6 +229,7 @@ void cat_property_reset(CatPropertyRef cat_property) {
   cat_property->seconds = 0; // the next count starts from now
   cat_property->level = cat_property->default_level;
   cat_property->counting_down = false;
+  cat_property->paused = cat_property->default_paused;
   cat_property->needs_save = false;
   LOG_INFO("Cat %s reset", cat_property->key);
   prv_count(cat_property);

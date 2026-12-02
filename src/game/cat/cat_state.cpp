@@ -8,6 +8,7 @@ typedef struct {
   uint32_t seconds;      // seconds of wall time per point
   uint32_t down_seconds; // seconds per point while going down; 0: same as seconds
   uint8_t default_level; // the level with nothing saved and after a reset
+  bool default_paused;   // starts paused (nothing saved, after a reset): time passes without points
 } CatStateLevelSpec;
 
 static const CatStateLevelSpec s_levels[CAT_STATE_COUNT] = {
@@ -15,7 +16,7 @@ static const CatStateLevelSpec s_levels[CAT_STATE_COUNT] = {
     {"water", cat_property_step_down, CAT_STATE_WATER_SECONDS, 0, CAT_STATE_WATER_DEFAULT},
     {"fun", cat_property_step_down, CAT_STATE_FUN_SECONDS, 0, CAT_STATE_FUN_DEFAULT},
     {"love", cat_property_step_down, CAT_STATE_LOVE_SECONDS, 0, CAT_STATE_LOVE_DEFAULT},
-    {"potty", cat_property_step_up, CAT_STATE_POTTY_SECONDS, 0, CAT_STATE_POTTY_DEFAULT},
+    {"potty", cat_property_step_up, CAT_STATE_POTTY_SECONDS, 0, CAT_STATE_POTTY_DEFAULT, true}, // nothing to digest
     {"mess", NULL, 0, 0, CAT_STATE_MESS_DEFAULT},
     {"sleepiness", cat_property_step_cycle, CAT_STATE_SLEEPINESS_SECONDS, CAT_STATE_SLEEPINESS_RECOVER_SECONDS,
      CAT_STATE_SLEEPINESS_DEFAULT},
@@ -73,6 +74,7 @@ static void prv_poop_if_needed(CatStateRef cat_state) {
   }
   LOG_INFO("Cat pooped");
   cat_property_set_level(prv_property(cat_state, CAT_STATE_POTTY), 0);
+  cat_property_set_paused(prv_property(cat_state, CAT_STATE_POTTY), true); // empty: waits for her next meal
   cat_property_adjust(prv_property(cat_state, CAT_STATE_MESS), CAT_STATE_POOP_MESS);
   if (cat_state->handlers.did_poop) {
     cat_state->handlers.did_poop(cat_state, cat_state->context);
@@ -94,6 +96,7 @@ CatStateRef cat_state_init(CatStateOptions options) {
         .seconds = spec->seconds,
         .down_seconds = spec->down_seconds,
         .default_level = spec->default_level,
+        .default_paused = spec->default_paused,
         .did_change = prv_property_did_change,
         .context = cat_state,
     });
@@ -145,6 +148,7 @@ void cat_state_feed(CatStateRef cat_state) {
   cat_property_set_level(prv_property(cat_state, CAT_STATE_FOOD), CAT_PROPERTY_MAX_LEVEL);
   cat_property_adjust(prv_property(cat_state, CAT_STATE_WATER), -CAT_STATE_EAT_THIRST);
   cat_property_adjust(prv_property(cat_state, CAT_STATE_POTTY), CAT_STATE_EAT_POTTY);
+  cat_property_set_paused(prv_property(cat_state, CAT_STATE_POTTY), false); // something to digest
 }
 
 void cat_state_give_water(CatStateRef cat_state) {
@@ -153,6 +157,7 @@ void cat_state_give_water(CatStateRef cat_state) {
   }
   cat_property_set_level(prv_property(cat_state, CAT_STATE_WATER), CAT_PROPERTY_MAX_LEVEL);
   cat_property_adjust(prv_property(cat_state, CAT_STATE_POTTY), CAT_STATE_DRINK_POTTY);
+  cat_property_set_paused(prv_property(cat_state, CAT_STATE_POTTY), false); // something to digest
 }
 
 void cat_state_play(CatStateRef cat_state) {
