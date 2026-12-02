@@ -20,6 +20,11 @@ static void prv_update(void *context) {
   game_update(app->game);
 }
 
+static void prv_draw(void *context) {
+  AppRef app = (AppRef)context;
+  game_draw(app->game);
+}
+
 static void prv_will_go_to_sleep(RunloopSleep reason, void *context) {
   AppRef app = (AppRef)context;
   game_will_go_to_sleep(app->game, reason);
@@ -40,6 +45,7 @@ AppRef app_init(void) {
           RunloopHandlers{
               .did_woke_up = prv_did_woke_up,
               .update = prv_update,
+              .draw = prv_draw,
               .will_go_to_sleep = prv_will_go_to_sleep,
           },
       .context = app,

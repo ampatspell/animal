@@ -14,12 +14,16 @@ typedef struct {
   // Called once, from the first runloop_update, with why the sketch is running (see DeviceWake). After
   // DEVICE_WAKE_TIMER the board goes straight back to sleep when it returns: do the background work here, and don't
   // draw unless needed (nothing else touches the screen on a timer wake-up). Otherwise the board stays awake until
-  // it's idle, calling update.
+  // it's idle, calling update and draw.
   void (*did_woke_up)(DeviceWake wake, void *context);
-  // Runs on every runloop_update while awake, after the buttons are read (also on the last one before an idle
-  // sleep, right before will_go_to_sleep).
+  // State and input: runs on every runloop_update while awake, after the buttons are read (also on the last one
+  // before an idle sleep), and once after a timer wake-up, between did_woke_up and
+  // will_go_to_sleep(RUNLOOP_SLEEP_PERIODIC). Don't draw here.
   void (*update)(void *context);
-  // Called right before every deep sleep (after update for RUNLOOP_SLEEP_IDLE, after did_woke_up for
+  // Drawing: runs right after update on every runloop_update while awake (also on the last one before an idle sleep),
+  // but not after a timer wake-up, so the screen keeps what it showed while asleep.
+  void (*draw)(void *context);
+  // Called right before every deep sleep (after draw for RUNLOOP_SLEEP_IDLE, after update for
   // RUNLOOP_SLEEP_PERIODIC); the board sleeps when it returns. Not called if sleep is skipped.
   void (*will_go_to_sleep)(RunloopSleep reason, void *context);
 } RunloopHandlers;

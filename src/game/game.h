@@ -14,17 +14,21 @@ typedef struct {
 // of the display, on top of both, and the intro over everything. The menu reads the dial; while it's shown the other
 // layers don't draw (the cat's animation stops, its state keeps updating), and once it's hidden they draw again. The
 // intro shows on the very first run (and after "reset all") instead: while it's up it reads the dial (a press finishes
-// it) and nothing else draws. Owns all four; game_update drives them. game_init draws nothing. Returns NULL if device
-// is NULL or allocation fails.
+// it) and nothing else draws. Owns all four; game_update and game_draw drive them. game_init draws nothing. Returns
+// NULL if device is NULL or allocation fails.
 GameRef game_init(GameOptions options);
 
 // The board started or woke up (see DeviceWake); passed on to the stats, the cat and the menu, and on to their layers.
 // After DEVICE_WAKE_TIMER it goes back to sleep when this returns. No-op for NULL.
 void game_did_woke_up(GameRef game, DeviceWake wake);
 
-// Called on every loop while the board is awake, after the buttons were read (the dial): updates the stats, the cat and
-// the menu, then draws the menu and, unless it's shown, the stats and the cat. No-op for NULL.
+// Called on every loop while the board is awake, after the buttons were read (the dial), and once after a timer
+// wake-up: updates the stats, the cat and the menu (or the intro). Draws nothing. No-op for NULL.
 void game_update(GameRef game);
+
+// Called after game_update on every loop while the board is awake (not after a timer wake-up, so the screen keeps the
+// sleep picture): draws the menu and, unless it's shown, the stats and the cat. No-op for NULL.
+void game_draw(GameRef game);
 
 // The board is about to deep-sleep (see RunloopSleep); passed on to the stats, the cat, the menu and the intro, and on
 // to their layers. Before an idle sleep it clears the screen with a full refresh and draws the last frame of the

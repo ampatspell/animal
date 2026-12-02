@@ -157,7 +157,12 @@ void game_update(GameRef game) {
   } else {
     menu_update(game->menu); // reads the dial: may show or hide the menu
   }
+}
 
+void game_draw(GameRef game) {
+  if (!game) {
+    return;
+  }
   // One write transaction around all the drawing: the layers' own startWrite/endWrite nest inside it, so whatever they
   // draw in this loop goes to the e-ink in a single refresh when it ends (none if nothing was drawn), and the cat
   // appears together with the stats instead of a refresh later.

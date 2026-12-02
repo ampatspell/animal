@@ -42,6 +42,9 @@ static void prv_start(RunloopRef runloop) {
     runloop->handlers.did_woke_up(wake, runloop->context);
   }
   if (wake == DEVICE_WAKE_TIMER && runloop->sleep_enabled) {
+    if (runloop->handlers.update) {
+      runloop->handlers.update(runloop->context); // no draw: the screen keeps the sleep picture
+    }
     prv_deep_sleep(runloop, RUNLOOP_SLEEP_PERIODIC); // the screen still shows what it showed before
     // still awake: sleep couldn't be armed; carry on as if woken by the dial
   }
@@ -75,6 +78,9 @@ void runloop_update(RunloopRef runloop) {
     bool will_go_to_sleep = now - runloop->active_ms >= RUNLOOP_IDLE_MS;
     if (runloop->handlers.update) {
       runloop->handlers.update(runloop->context);
+    }
+    if (runloop->handlers.draw) {
+      runloop->handlers.draw(runloop->context);
     }
     if (will_go_to_sleep && runloop->sleep_enabled) {
       prv_deep_sleep(runloop, RUNLOOP_SLEEP_IDLE);
