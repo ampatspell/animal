@@ -23,7 +23,8 @@ typedef struct {
   void (*did_hide)(void *context);
   // An action's item was selected; the menu hides right after (did_hide follows).
   void (*did_select)(MenuAction action, void *context);
-  // Whether an action's item is in the menu: asked for each action every time the menu opens. NULL: all of them.
+  // Whether an action's item can be selected (if not, it's faded): asked for each action every time the menu opens.
+  // NULL: all of them.
   bool (*can_select)(MenuAction action, void *context);
 } MenuHandlers;
 
@@ -34,13 +35,13 @@ typedef struct {
 } MenuOptions;
 
 // The game's menu. Owns the menu layer (menu_layer.h), places it (a box over all but a 12 px margin of the display)
-// and gives it its items: one per MenuAction, in that order, each only while can_select says so, then "close menu".
-// While hidden, pressing or rolling the dial shows it (on the first item); while shown, the layer reads the dial:
-// rolling it moves the highlight (scrolling when there are more items than fit) and pressing selects the highlighted
-// item: an action calls did_select and hides the menu, "close menu" or the top button just hides it (both call
-// did_hide). Starts hidden. menu_init draws nothing; menu_draw draws. Returns NULL if device is NULL or allocation
-// fails.
-// Owned by the game (game.h).
+// and gives it its items: one per MenuAction, in that order, then "close menu"; those can_select turns down are
+// faded and skipped by the highlight.
+// While hidden, pressing or rolling the dial shows it (on the first item that can be selected); while shown, the layer
+// reads the dial: rolling it moves the highlight (scrolling when there are more items than fit) and pressing selects
+// the highlighted item: an action calls did_select and hides the menu, "close menu" or the top button just hides it
+// (both call did_hide). Starts hidden. menu_init draws nothing; menu_draw draws. Returns NULL if device is NULL or
+// allocation fails. Owned by the game (game.h).
 MenuRef menu_init(MenuOptions options);
 
 // Shown or hidden; false for NULL.

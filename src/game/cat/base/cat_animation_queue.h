@@ -6,7 +6,7 @@
 typedef struct CatAnimationQueue *CatAnimationQueueRef; // opaque: struct is only defined in cat_animation_queue.cpp
 
 // Most animations waiting to play at once (cat_animation_queue_play).
-#define CAT_ANIMATION_QUEUE_MAX 4
+#define CAT_ANIMATION_QUEUE_MAX 5
 
 // Picks the animation to loop next (e.g. from the cat's mood); context is CatAnimationQueueOptions.context.
 typedef CatAnimation (*CatAnimationQueueLoopingHandler)(void *context);

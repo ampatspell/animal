@@ -70,7 +70,7 @@ static void prv_menu_did_select(MenuAction action, void *context) {
   }
 }
 
-// From the menu as it opens: which actions are in it now.
+// From the menu as it opens: which actions can be selected now (the others are faded).
 static bool prv_menu_can_select(MenuAction action, void *context) {
   GameRef game = (GameRef)context;
   CatRef cat = game->cat;

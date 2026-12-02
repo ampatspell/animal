@@ -7,7 +7,7 @@
 struct MenuItem {
   const char *title;
   MenuItemSelectHandler on_select;
-  MenuItemVisibleHandler is_visible;
+  MenuItemAvailableHandler is_available;
   void *context;
 };
 
@@ -16,7 +16,7 @@ MenuItemRef menu_item_init(MenuItemOptions options) {
   ALLOC_REF(MenuItemRef, item);
   item->title = options.title;
   item->on_select = options.on_select;
-  item->is_visible = options.is_visible;
+  item->is_available = options.is_available;
   item->context = options.context;
   return item;
 }
@@ -28,11 +28,11 @@ const char *menu_item_get_title(MenuItemRef item) {
   return item->title;
 }
 
-bool menu_item_is_visible(MenuItemRef item) {
+bool menu_item_is_available(MenuItemRef item) {
   if (!item) {
     return false;
   }
-  return !item->is_visible || item->is_visible(item, item->context);
+  return !item->is_available || item->is_available(item, item->context);
 }
 
 void menu_item_select(MenuItemRef item) {
@@ -44,10 +44,20 @@ void menu_item_select(MenuItemRef item) {
   }
 }
 
-void menu_item_render(MenuItemRef item, M5GFX *display, DeviceRect frame, bool highlighted) {
+// Whitens every other pixel of frame, in a checkerboard: what's drawn there looks grey on the 1-bit screen.
+static void prv_fade(M5GFX *display, DeviceRect frame) {
+  for (int16_t y = frame.y; y < frame.y + frame.height; y++) {
+    for (int16_t x = frame.x + ((frame.x + y) & 1); x < frame.x + frame.width; x += 2) {
+      display->drawPixel(x, y, TFT_WHITE);
+    }
+  }
+}
+
+void menu_item_render(MenuItemRef item, M5GFX *display, DeviceRect frame, MenuItemStyle style) {
   if (!item || !display) {
     return;
   }
+  bool highlighted = style == MENU_ITEM_STYLE_HIGHLIGHTED;
   uint16_t foreground = highlighted ? TFT_WHITE : TFT_BLACK;
   uint16_t background = highlighted ? TFT_BLACK : TFT_WHITE;
   display->fillRect(frame.x, frame.y, frame.width, frame.height, TFT_WHITE);
@@ -58,6 +68,9 @@ void menu_item_render(MenuItemRef item, M5GFX *display, DeviceRect frame, bool h
   display->setTextColor(foreground, background);
   display->setTextDatum(middle_center);
   display->drawString(item->title, frame.x + frame.width / 2, frame.y + frame.height / 2);
+  if (style == MENU_ITEM_STYLE_FADED) {
+    prv_fade(display, frame);
+  }
   display->setFont(&fonts::Font0); // the other layers draw with the default font
 }
 

@@ -16,19 +16,18 @@ struct MenuLayer {
   DeviceRect frame;
   MenuItemRef items[MENU_LAYER_MAX_ITEMS]; // owned by the layer; the first item_count are set
   uint8_t item_count;
-  uint8_t shown[MENU_LAYER_MAX_ITEMS]; // indexes into items of the ones in the menu now (menu_item_is_visible on open)
-  uint8_t shown_count;
-  uint8_t highlighted; // index into shown; < shown_count when there are any
-  uint8_t first;       // index into shown of the top row (scrolled down when the highlight goes below the last row)
-  uint8_t rows;        // rows that fit the frame
+  bool available[MENU_LAYER_MAX_ITEMS]; // per item: can be selected (menu_item_is_available on open); if not, faded
+  uint8_t highlighted;                  // index into items; an available one, if there are any
+  uint8_t first;                        // index into items of the top row (scrolled to keep the highlight in view)
+  uint8_t rows;                         // rows that fit the frame
   bool visible;
   bool on_screen;    // what the screen shows: the menu (true) or what's under it
   bool needs_render; // the menu's contents changed: the next update redraws it if visible
 };
 
-// More items are shown than fit: they scroll, and the scrollbar is drawn.
+// There are more items than fit: they scroll, and the scrollbar is drawn.
 static bool prv_is_scrollable(MenuLayerRef menu_layer) {
-  return menu_layer->shown_count > menu_layer->rows;
+  return menu_layer->item_count > menu_layer->rows;
 }
 
 // The row's frame; narrower when there's a scrollbar beside the rows.
@@ -51,10 +50,18 @@ static void prv_render_scrollbar(MenuLayerRef menu_layer, M5GFX *display) {
   int16_t y = frame.y + MENU_LAYER_PADDING;
   int16_t height = menu_layer->rows * (MENU_LAYER_ITEM_HEIGHT + MENU_LAYER_ITEM_SPACING) - MENU_LAYER_ITEM_SPACING;
   display->drawFastVLine(x + MENU_LAYER_SCROLLBAR_WIDTH / 2, y, height, TFT_BLACK);
-  int16_t thumb = MAX(MENU_LAYER_SCROLLBAR_MIN, height * menu_layer->rows / menu_layer->shown_count);
-  int16_t scrolls = menu_layer->shown_count - menu_layer->rows; // > 0 when scrollable
+  int16_t thumb = MAX(MENU_LAYER_SCROLLBAR_MIN, height * menu_layer->rows / menu_layer->item_count);
+  int16_t scrolls = menu_layer->item_count - menu_layer->rows; // > 0 when scrollable
   int16_t top = y + (height - thumb) * menu_layer->first / scrolls;
   display->fillRoundRect(x, top, MENU_LAYER_SCROLLBAR_WIDTH, thumb, MENU_LAYER_SCROLLBAR_WIDTH / 2, TFT_BLACK);
+}
+
+// Items that can't be selected are faded; of the others, the highlighted one stands out.
+static MenuItemStyle prv_item_style(MenuLayerRef menu_layer, uint8_t index) {
+  if (!menu_layer->available[index]) {
+    return MENU_ITEM_STYLE_FADED;
+  }
+  return index == menu_layer->highlighted ? MENU_ITEM_STYLE_HIGHLIGHTED : MENU_ITEM_STYLE_NORMAL;
 }
 
 static void prv_render(MenuLayerRef menu_layer) {
@@ -67,10 +74,9 @@ static void prv_render(MenuLayerRef menu_layer) {
     display->drawRoundRect(frame.x, frame.y, frame.width, frame.height, MENU_LAYER_RADIUS, TFT_BLACK);
     display->drawRoundRect(frame.x + 2, frame.y + 2, frame.width - 4, frame.height - 4, MENU_LAYER_RADIUS - 2,
                            TFT_BLACK);
-    for (uint8_t row = 0; row < menu_layer->rows && menu_layer->first + row < menu_layer->shown_count; row++) {
+    for (uint8_t row = 0; row < menu_layer->rows && menu_layer->first + row < menu_layer->item_count; row++) {
       uint8_t i = menu_layer->first + row;
-      menu_item_render(menu_layer->items[menu_layer->shown[i]], display, prv_item_frame(menu_layer, row),
-                       i == menu_layer->highlighted);
+      menu_item_render(menu_layer->items[i], display, prv_item_frame(menu_layer, row), prv_item_style(menu_layer, i));
     }
     if (prv_is_scrollable(menu_layer)) {
       prv_render_scrollbar(menu_layer, display);
@@ -114,16 +120,35 @@ bool menu_layer_add_item(MenuLayerRef menu_layer, MenuItemRef item) {
   return true;
 }
 
-// Asks every item whether it's in the menu now and highlights the first one shown.
-static void prv_pick_shown(MenuLayerRef menu_layer) {
-  menu_layer->shown_count = 0;
-  for (uint8_t i = 0; i < menu_layer->item_count; i++) {
-    if (menu_item_is_visible(menu_layer->items[i])) {
-      menu_layer->shown[menu_layer->shown_count++] = i;
-    }
+// Scrolls just enough to have the highlighted item in view, with any unavailable items right above it when scrolling up
+// (the highlight skips them, so they'd never scroll into view at the top of the list).
+static void prv_scroll_to_highlighted(MenuLayerRef menu_layer) {
+  uint8_t highlighted = menu_layer->highlighted;
+  uint8_t top = highlighted;
+  while (top > 0 && !menu_layer->available[top - 1]) {
+    top--;
   }
+  if (top < menu_layer->first) {
+    menu_layer->first = top;
+  }
+  if (highlighted >= menu_layer->first + menu_layer->rows) { // below the last row
+    menu_layer->first = highlighted - menu_layer->rows + 1;
+  }
+}
+
+// Asks every item whether it can be selected now and highlights the first one that can.
+static void prv_pick_available(MenuLayerRef menu_layer) {
   menu_layer->highlighted = 0;
   menu_layer->first = 0;
+  bool found = false;
+  for (uint8_t i = 0; i < menu_layer->item_count; i++) {
+    menu_layer->available[i] = menu_item_is_available(menu_layer->items[i]);
+    if (menu_layer->available[i] && !found) {
+      menu_layer->highlighted = i;
+      found = true;
+    }
+  }
+  prv_scroll_to_highlighted(menu_layer);
   menu_layer->needs_render = true;
 }
 
@@ -133,35 +158,34 @@ void menu_layer_set_visible(MenuLayerRef menu_layer, bool visible) {
   }
   menu_layer->visible = visible;
   if (visible) {
-    prv_pick_shown(menu_layer);
+    prv_pick_available(menu_layer);
   }
 }
 
-// Moves the highlight step items down (negative: up), wrapping around; the next draw redraws.
+// Moves the highlight to the next available item down (step 1) or up (-1), wrapping around; the next draw redraws.
 static void prv_highlight(MenuLayerRef menu_layer, int8_t step) {
-  if (menu_layer->shown_count == 0) {
-    return;
+  uint8_t count = menu_layer->item_count;
+  uint8_t highlighted = menu_layer->highlighted;
+  for (uint8_t i = 0; i < count; i++) { // at most once around, back to where it was
+    highlighted = (uint8_t)((highlighted + count + step) % count);
+    if (menu_layer->available[highlighted]) {
+      break;
+    }
   }
-  uint8_t count = menu_layer->shown_count;
-  uint8_t highlighted = (uint8_t)((menu_layer->highlighted + count + step) % count);
   if (highlighted == menu_layer->highlighted) {
     return;
   }
   menu_layer->highlighted = highlighted;
-  if (highlighted < menu_layer->first) { // scrolled above the top row (or wrapped round to the first)
-    menu_layer->first = highlighted;
-  } else if (highlighted >= menu_layer->first + menu_layer->rows) { // below the last row (or wrapped to the last)
-    menu_layer->first = highlighted - menu_layer->rows + 1;
-  }
+  prv_scroll_to_highlighted(menu_layer);
   menu_layer->needs_render = true;
 }
 
 // Selects the highlighted item (its on_select may hide the menu).
 static void prv_select(MenuLayerRef menu_layer) {
-  if (menu_layer->shown_count == 0) {
+  if (menu_layer->item_count == 0 || !menu_layer->available[menu_layer->highlighted]) {
     return;
   }
-  menu_item_select(menu_layer->items[menu_layer->shown[menu_layer->highlighted]]);
+  menu_item_select(menu_layer->items[menu_layer->highlighted]);
 }
 
 static void prv_handle_buttons(MenuLayerRef menu_layer) {

@@ -65,7 +65,7 @@ static void prv_did_select(MenuItemRef item, void *context) {
 }
 
 // From an action's item, as the menu opens.
-static bool prv_is_visible(MenuItemRef item, void *context) {
+static bool prv_is_available(MenuItemRef item, void *context) {
   MenuEntry *entry = (MenuEntry *)context;
   MenuRef menu = entry->menu;
   return !menu->handlers.can_select || menu->handlers.can_select(entry->action, menu->context);
@@ -98,7 +98,7 @@ MenuRef menu_init(MenuOptions options) {
     MenuItemRef item = menu_item_init(MenuItemOptions{
         .title = s_titles[i],
         .on_select = prv_did_select,
-        .is_visible = prv_is_visible,
+        .is_available = prv_is_available,
         .context = &menu->entries[i],
     });
     GUARD_INIT(menu_layer_add_item(menu->menu_layer, item), menu_deinit, menu);
