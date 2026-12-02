@@ -21,8 +21,7 @@ BatteryRef battery_init(BatteryOptions options);
 // charge then), if the level can't be read and for NULL.
 int8_t battery_get_steps(BatteryRef battery);
 
-// Best guess whether it's charging (device_is_charging: rough, and right after a timer wake-up only true at the
-// voltage reached on USB). false for NULL.
+// Best guess whether it's charging (device_is_charging: rough, and slow to change). false for NULL.
 bool battery_is_charging(BatteryRef battery);
 
 // Draws the battery right away: battery_get_steps bars, or while battery_is_charging just the outline with a lightning

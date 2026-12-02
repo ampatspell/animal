@@ -42,10 +42,12 @@ ClockRef device_get_clock(DeviceRef device);
 int8_t device_get_battery_level(DeviceRef device);
 
 // Best guess whether the battery is charging. The CoreInk can't report it (no charger status the ESP32 can read), so
-// it's estimated from battery voltage samples taken once a minute by device_update: charging if the latest sample is
-// at or above ~4.18 V (only reached on USB power) or the voltage rose over the last ~5 minutes. It can stay true for a
-// few minutes after unplugging, and after a wake from deep sleep the "rising" part needs a few new samples. false
-// for NULL.
+// it's estimated from battery voltage samples, taken once a minute by device_update while awake and on boot when the
+// newest is a minute old; they're kept in RTC memory, so the history carries on through deep sleep and its timer
+// wake-ups. Charging if the latest sample is at or above ~4.18 V (only reached on USB power) or the voltage rose since
+// a sample at least 5 minutes older (asleep: the one before the sleep). It ends at the first sample after unplugging
+// that shows the drop. After a power-on, a sleep without wake-ups for 25 minutes or with the clock unset, only the
+// 4.18 V part works until there are samples 5 minutes apart. false for NULL.
 bool device_is_charging(DeviceRef device);
 
 // The battery at a glance.
