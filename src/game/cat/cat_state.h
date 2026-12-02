@@ -138,7 +138,7 @@ void cat_state_pet(CatStateRef cat_state);
 void cat_state_clean(CatStateRef cat_state);
 
 // The animation that shows how the cat feels, from her most pressing need down (thresholds above): sleeping (asleep),
-// hungry, thirsty, pooped, crying, sad, bored, sleepy, happy when every need is well met (a mess too small to show as
+// thirsty, hungry, pooped, crying, sad, bored, sleepy, happy when every need is well met (a mess too small to show as
 // pooped doesn't count), otherwise idle. CAT_ANIMATION_IDLE for NULL.
 CatAnimation cat_state_get_mood(CatStateRef cat_state);
 

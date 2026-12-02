@@ -15,8 +15,8 @@ typedef struct {
 // title_layer_init draws nothing. Returns NULL if device or title is NULL, frame is empty or allocation fails.
 TitleLayerRef title_layer_init(TitleLayerOptions options);
 
-// Draws the title in its frame right away (white behind it), in bold, inside the caller's startWrite/endWrite (or as
-// a partial refresh of its own). No-op for NULL.
+// Draws the title in its frame right away (white behind it), in FreeMono bold 12 pt, inside the caller's
+// startWrite/endWrite (or as a partial refresh of its own). No-op for NULL.
 void title_layer_render(TitleLayerRef title_layer);
 
 void title_layer_deinit(TitleLayerRef title_layer);

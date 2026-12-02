@@ -1,7 +1,8 @@
 #include "title_layer.h"
 #include "../../base/util.h"
 
-#define TITLE_LAYER_FONT (&fonts::FreeMono12pt7b) // M5GFX built-in, bold, proportional, ~17 px capitals
+#define TITLE_LAYER_DROP 8 // px below the frame's middle: nearer the cat, further from the top edge
+#define TITLE_LAYER_FONT (&fonts::FreeMonoBold12pt7b) // M5GFX built-in, bold, monospaced, ~17 px capitals
 
 struct TitleLayer {
   DeviceRef device;
@@ -30,7 +31,7 @@ void title_layer_render(TitleLayerRef title_layer) {
   display->setTextColor(TFT_BLACK, TFT_WHITE);
   display->setTextDatum(middle_center);
   display->setFont(TITLE_LAYER_FONT);
-  display->drawString(title_layer->title, frame.x + frame.width / 2, frame.y + frame.height / 2);
+  display->drawString(title_layer->title, frame.x + frame.width / 2, frame.y + frame.height / 2 + TITLE_LAYER_DROP);
   display->setFont(&fonts::Font0); // the other layers draw with the default font
   display->endWrite();             // refreshes the panel, unless the caller has a startWrite open
 }

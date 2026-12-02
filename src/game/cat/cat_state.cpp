@@ -194,11 +194,11 @@ CatAnimation cat_state_get_mood(CatStateRef cat_state) {
   uint8_t love = cat_state_get_level(cat_state, CAT_STATE_LOVE);
   uint8_t mess = cat_state_get_level(cat_state, CAT_STATE_MESS);
   uint8_t sleepiness = cat_state_get_level(cat_state, CAT_STATE_SLEEPINESS);
+  if (water <= CAT_STATE_MOOD_NEEDY) { // thirst before hunger: she needs water more urgently
+    return CAT_ANIMATION_THIRSTY;
+  }
   if (food <= CAT_STATE_MOOD_NEEDY) {
     return CAT_ANIMATION_HUNGRY;
-  }
-  if (water <= CAT_STATE_MOOD_NEEDY) {
-    return CAT_ANIMATION_THIRSTY;
   }
   if (mess >= CAT_STATE_MOOD_MESSY) {
     return CAT_ANIMATION_POOPED;
