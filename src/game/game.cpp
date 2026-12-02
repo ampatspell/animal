@@ -1,5 +1,6 @@
 #include "game.h"
 #include "../base/util.h"
+#include "battery/battery.h"
 #include "cat/cat.h"
 #include "intro/intro.h"
 #include "menu/menu.h"
@@ -16,10 +17,11 @@ static const struct {
 
 struct Game {
   DeviceRef device;
-  StatsRef stats; // owned by the game
-  CatRef cat;     // owned by the game
-  MenuRef menu;   // owned by the game
-  IntroRef intro; // owned by the game
+  StatsRef stats;     // owned by the game
+  CatRef cat;         // owned by the game
+  MenuRef menu;       // owned by the game
+  IntroRef intro;     // owned by the game
+  BatteryRef battery; // on the sleep screen; owned by the game
 };
 
 // From the intro: it was finished and clears the screen, so the stats and the cat are drawn again.
@@ -126,6 +128,12 @@ GameRef game_init(GameOptions options) {
   });
   GUARD_INIT(game->intro, game_deinit, game);
 
+  game->battery = battery_init(BatteryOptions{
+      .device = options.device,
+      .stats_height = stats_get_height(game->stats),
+  });
+  GUARD_INIT(game->battery, game_deinit, game);
+
   return game;
 }
 
@@ -179,13 +187,17 @@ void game_draw(GameRef game) {
   display->endWrite(); // refreshes the panel
 }
 
-// The mood the sleep screen on the e-ink shows, kept in RTC memory through deep sleep (CAT_ANIMATION_COUNT: none drawn
-// since power-on). A timer wake-up redraws the sleep screen only when her mood has changed since.
+// The mood, battery bars and charging bolt the sleep screen on the e-ink shows, kept in RTC memory through deep sleep
+// (CAT_ANIMATION_COUNT and -2: none drawn since power-on). A timer wake-up redraws the sleep screen only when any of
+// them has changed since.
 RTC_DATA_ATTR static uint8_t s_sleep_screen_mood = CAT_ANIMATION_COUNT;
+RTC_DATA_ATTR static int8_t s_sleep_screen_battery = -2;
+RTC_DATA_ATTR static bool s_sleep_screen_charging = false;
 
-// Inside the full refresh before a sleep: the last frame of the cat's mood.
+// Inside the full refresh before a sleep: the battery at the top and the last frame of the cat's mood.
 static void prv_draw_sleep_screen(void *context) {
   GameRef game = (GameRef)context;
+  battery_draw(game->battery); // joins the full refresh
   cat_draw_mood(game->cat);
 }
 
@@ -203,12 +215,18 @@ void game_will_go_to_sleep(GameRef game, RunloopSleep reason) {
   menu_device_will_go_to_sleep(game->menu, reason);
   intro_device_will_go_to_sleep(game->intro, reason);
   CatAnimation mood = cat_get_mood(game->cat);
-  if (reason == RUNLOOP_SLEEP_IDLE || mood != s_sleep_screen_mood) { // after a timer wake-up: only if her mood changed
+  int8_t battery = battery_get_steps(game->battery);
+  bool charging = battery_is_charging(game->battery);
+  // After a timer wake-up: only if her mood or the battery changed.
+  if (reason == RUNLOOP_SLEEP_IDLE || mood != s_sleep_screen_mood || battery != s_sleep_screen_battery ||
+      charging != s_sleep_screen_charging) {
     if (reason == RUNLOOP_SLEEP_PERIODIC) {
-      LOG_INFO("Mood changed while asleep: redrawing the sleep screen");
+      LOG_INFO("Mood or battery changed while asleep: redrawing the sleep screen");
     }
     device_full_refresh(game->device, prv_draw_sleep_screen, game); // stays on the e-ink while the board sleeps
     s_sleep_screen_mood = mood;
+    s_sleep_screen_battery = battery;
+    s_sleep_screen_charging = charging;
   }
 }
 
@@ -216,6 +234,7 @@ void game_deinit(GameRef game) {
   if (!game) {
     return;
   }
+  battery_deinit(game->battery);
   intro_deinit(game->intro);
   menu_deinit(game->menu);
   cat_deinit(game->cat);

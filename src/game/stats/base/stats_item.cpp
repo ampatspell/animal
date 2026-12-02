@@ -1,5 +1,6 @@
 #include "stats_item.h"
 #include "../../../base/util.h"
+#include "../../ui/progress_bar.h"
 
 #define STATS_ITEM_PADDING 4    // px left and right of the bar
 #define STATS_ITEM_TOP 3        // px above the icon
@@ -39,11 +40,9 @@ void stats_item_render(StatsItemRef item, M5GFX *display, DeviceRect frame) {
   stats_icon_render(item->icon, display, frame.x + (frame.width - STATS_ICON_SIZE) / 2, icon_y);
 
   int16_t bar_y = icon_y + STATS_ICON_SIZE + STATS_ITEM_GAP;
-  display->drawRect(x, bar_y, width, STATS_ITEM_BAR_HEIGHT, TFT_BLACK);
-  int16_t fill = (int16_t)((width - 4) * level / CAT_PROPERTY_MAX_LEVEL);
-  if (fill > 0) {
-    display->fillRect(x + 2, bar_y + 2, fill, STATS_ITEM_BAR_HEIGHT - 4, TFT_BLACK);
-  }
+  progress_bar_render(display,
+                      DeviceRect{.x = x, .y = bar_y, .width = (uint16_t)width, .height = STATS_ITEM_BAR_HEIGHT},
+                      ProgressBarOptions{.value = level, .max = CAT_PROPERTY_MAX_LEVEL, .padding = 1});
   item->drawn_level = level;
 }
 
