@@ -26,7 +26,7 @@ int8_t battery_get_steps(BatteryRef battery) {
   if (!battery || battery_is_charging(battery)) {
     return -1;
   }
-  int8_t level = device_get_battery_level(battery->device);
+  int8_t level = power_get_level(device_get_power(battery->device));
   if (level < 0) {
     return -1;
   }
@@ -34,7 +34,7 @@ int8_t battery_get_steps(BatteryRef battery) {
 }
 
 bool battery_is_charging(BatteryRef battery) {
-  return battery && device_is_charging(battery->device);
+  return battery && power_is_charging(device_get_power(battery->device));
 }
 
 void battery_draw(BatteryRef battery) {

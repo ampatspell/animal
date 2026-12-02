@@ -1,6 +1,7 @@
 #pragma once
 
 #include "clock.h"
+#include "power.h"
 #include <M5Unified.h>
 #include <stdint.h>
 
@@ -17,8 +18,8 @@ typedef struct {
 } DeviceButtons;
 
 // The M5Stack CoreInk itself: starts M5Unified with this project's configuration (Serial at 115200 for LOG_*),
-// owns the board pins (dial press GPIO38 wakes it, power hold GPIO12 keeps it on when on battery), deep sleep and
-// the wall clock (battery-backed RTC, see clock.h).
+// owns the board pins (dial press GPIO38 wakes it, power hold GPIO12 keeps it on when on battery), deep sleep, the
+// wall clock (battery-backed RTC, see clock.h) and the battery (power.h).
 // Create it first; everything else uses M5.* after it. Create only one; returns NULL if the RTC is missing or
 // allocation fails.
 DeviceRef device_init(void);
@@ -37,32 +38,9 @@ DeviceWake device_get_wake(DeviceRef device);
 // The wall clock, created by device_init and freed by device_deinit. NULL for NULL.
 ClockRef device_get_clock(DeviceRef device);
 
-// Battery charge, 0-100 %, estimated from the newest battery voltage sample (linear from 3.3 V = 0 to 4.2 V = 100; the
-// CoreInk has no fuel gauge, so it's rough and reads 100 while on USB). -1 if it can't be read and for NULL.
-int8_t device_get_battery_level(DeviceRef device);
-
-// Best guess whether the battery is charging. The CoreInk can't report it (no charger status the ESP32 can read), so
-// it's estimated from battery voltage samples, taken once a minute by device_update while awake and on boot when the
-// newest is a minute old; they're kept in RTC memory, so the history carries on through deep sleep and its timer
-// wake-ups. Charging if the latest sample is at or above ~4.28 V (on USB it reads ~4.30-4.32 V, a full battery off USB
-// settles at ~4.23 V) or the voltage rose since a sample at least 5 minutes older (asleep: the one before the sleep).
-// It can stay true for a few minutes after unplugging, while the voltage settles. After a power-on, a sleep without
-// wake-ups for 25 minutes or with the clock unset, only the 4.28 V part works until there are samples 5 minutes
-// apart. false for NULL.
-bool device_is_charging(DeviceRef device);
-
-// The battery at a glance.
-typedef struct {
-  int16_t voltage_mv; // the latest sample (device_update takes one a minute), mV; 0 if none could be read
-  int8_t level;       // 0-100 %, -1 if it can't be read (see device_get_battery_level)
-  bool charging;      // best guess (see device_is_charging)
-} DeviceBatteryState;
-
-// Voltage, level and charging together. voltage_mv 0, level -1 and charging false for NULL.
-DeviceBatteryState device_get_battery_state(DeviceRef device);
-
-// Logs device_get_battery_state as one LOG_INFO line. No-op for NULL.
-void device_log_battery_state(DeviceRef device);
+// The battery (power.h): its charge and charging, sampled once a minute by device_update. Created by device_init and
+// freed by device_deinit. NULL for NULL.
+PowerRef device_get_power(DeviceRef device);
 
 // All buttons; points into the device, valid until device_deinit. NULL for NULL.
 const DeviceButtons *device_get_buttons(DeviceRef device);
@@ -108,8 +86,8 @@ void device_full_refresh(DeviceRef device, DeviceDrawHandler draw, void *context
 // directly. No-op for NULL.
 void device_fastest_refresh(DeviceRef device);
 
-// Call once per loop: reads the buttons (M5.update) and, once a minute, samples the battery voltage for
-// device_is_charging. No-op for NULL.
+// Call once per loop: reads the buttons (M5.update) and passes on to power_update (a battery sample once a minute).
+// No-op for NULL.
 void device_update(DeviceRef device);
 
 // Waits `ms` milliseconds (M5.delay: yields to other tasks, keeps the watchdog fed). No-op for NULL.
