@@ -184,7 +184,11 @@ void game_update(GameRef game) {
   display->endWrite(); // refreshes the panel
 }
 
-// Inside the full refresh before an idle sleep: her name at the top and the last frame of the cat's mood.
+// The mood the sleep screen on the e-ink shows, kept in RTC memory through deep sleep (CAT_ANIMATION_COUNT: none drawn
+// since power-on). A timer wake-up redraws the sleep screen only when her mood has changed since.
+RTC_DATA_ATTR static uint8_t s_sleep_screen_mood = CAT_ANIMATION_COUNT;
+
+// Inside the full refresh before a sleep: her name at the top and the last frame of the cat's mood.
 static void prv_draw_sleep_screen(void *context) {
   GameRef game = (GameRef)context;
   title_layer_render(game->title_layer); // her name where the stats are while awake; joins the full refresh
@@ -204,8 +208,13 @@ void game_will_go_to_sleep(GameRef game, RunloopSleep reason) {
   cat_device_will_go_to_sleep(game->cat, reason);
   menu_device_will_go_to_sleep(game->menu, reason);
   intro_device_will_go_to_sleep(game->intro, reason);
-  if (reason == RUNLOOP_SLEEP_IDLE) {
+  CatAnimation mood = cat_get_mood(game->cat);
+  if (reason == RUNLOOP_SLEEP_IDLE || mood != s_sleep_screen_mood) { // after a timer wake-up: only if her mood changed
+    if (reason == RUNLOOP_SLEEP_PERIODIC) {
+      LOG_INFO("Mood changed while asleep: redrawing the sleep screen");
+    }
     device_full_refresh(game->device, prv_draw_sleep_screen, game); // stays on the e-ink while the board sleeps
+    s_sleep_screen_mood = mood;
   }
 }
 

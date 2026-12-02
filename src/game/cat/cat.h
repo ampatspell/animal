@@ -55,6 +55,9 @@ void cat_draw(CatRef cat);
 // picture left on the e-ink while the board sleeps; doesn't change what's playing. No-op for NULL.
 void cat_draw_mood(CatRef cat);
 
+// The animation for her mood (cat_state_get_mood); what cat_draw_mood draws. CAT_ANIMATION_IDLE for NULL.
+CatAnimation cat_get_mood(CatRef cat);
+
 // Its layer has to be drawn again (something drew over it): the next cat_draw draws it. No-op for NULL.
 void cat_mark_dirty(CatRef cat);
 
