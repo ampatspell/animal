@@ -36,7 +36,7 @@ typedef struct {
 
 // Keeps the board awake only while it's used, to save battery. Any button activity (press, hold or release) keeps
 // it awake; after 30 s without any it deep-sleeps (will_go_to_sleep first: the
-// e-ink keeps whatever it leaves on screen) until the dial is pressed or 5 minutes pass.
+// e-ink keeps whatever it leaves on screen) until the dial is pressed or a minute passes.
 // The first runloop_update calls did_woke_up; after a timer wake-up the board then goes straight back to sleep; check
 // device_get_wake before drawing at startup, so a timer wake-up doesn't touch the screen. Deep sleep restarts the
 // sketch on waking, so runloop_update normally doesn't return when it sleeps; if sleep can't be armed it carries on

@@ -13,20 +13,27 @@
 #define BATTERY_LAYER_BODY_WIDTH (BATTERY_LAYER_BARS_WIDTH + 2 * (1 + BATTERY_LAYER_PADDING))
 #define BATTERY_LAYER_BODY_HEIGHT (BATTERY_LAYER_BAR_HEIGHT + 2 * (1 + BATTERY_LAYER_PADDING))
 
-// While charging: a lightning bolt in the middle of the body, in place of the bars ('#' black, '.' white). As tall as
-// the inside of the outline.
-#define BATTERY_LAYER_BOLT_WIDTH 7
-#define BATTERY_LAYER_BOLT_HEIGHT (BATTERY_LAYER_BODY_HEIGHT - 2)
+// While charging: a lightning bolt over the middle of the body, taller than it (the battery sets no bars while
+// charging) ('#' black,
+// '.' left as it is). It gets a 1 px white edge, so it stands apart from the outline it crosses.
+#define BATTERY_LAYER_BOLT_WIDTH 10
+#define BATTERY_LAYER_BOLT_HEIGHT 14
 // clang-format off
 static const char *const s_bolt[BATTERY_LAYER_BOLT_HEIGHT] = {
-  "....##.",
-  "...##..",
-  "..##...",
-  ".######",
-  "######.",
-  "...##..",
-  "..##...",
-  ".##....",
+  ".......###",
+  "......###.",
+  ".....###..",
+  "....###...",
+  "...###....",
+  "..###.....",
+  ".#########",
+  "#########.",
+  ".....###..",
+  "....###...",
+  "...###....",
+  "..###.....",
+  ".###......",
+  "###.......",
 };
 // clang-format on
 
@@ -34,7 +41,7 @@ struct BatteryLayer {
   DeviceRef device;
   DeviceRect frame;
   int8_t steps;  // -1 (unknown) to BATTERY_LAYER_STEPS
-  bool charging; // shows the bolt instead of the bars
+  bool charging; // shows the bolt on top
 };
 
 BatteryLayerRef battery_layer_init(BatteryLayerOptions options) {
@@ -68,7 +75,26 @@ void battery_layer_set_charging(BatteryLayerRef battery_layer, bool charging) {
   battery_layer->charging = charging;
 }
 
+static bool prv_bolt_at(int16_t row, int16_t col) {
+  return row >= 0 && row < BATTERY_LAYER_BOLT_HEIGHT && col >= 0 && col < BATTERY_LAYER_BOLT_WIDTH &&
+         s_bolt[row][col] == '#';
+}
+
+// The bolt with its top-left corner at x, y: first the white edge (every pixel next to the bolt), then the bolt.
 static void prv_render_bolt(M5GFX *display, int16_t x, int16_t y) {
+  for (int16_t row = -1; row <= BATTERY_LAYER_BOLT_HEIGHT; row++) {
+    for (int16_t col = -1; col <= BATTERY_LAYER_BOLT_WIDTH; col++) {
+      bool edge = false;
+      for (int16_t dy = -1; dy <= 1 && !edge; dy++) {
+        for (int16_t dx = -1; dx <= 1 && !edge; dx++) {
+          edge = prv_bolt_at(row + dy, col + dx);
+        }
+      }
+      if (edge && !prv_bolt_at(row, col)) {
+        display->drawPixel(x + col, y + row, TFT_WHITE);
+      }
+    }
+  }
   for (int16_t row = 0; row < BATTERY_LAYER_BOLT_HEIGHT; row++) {
     for (int16_t col = 0; col < BATTERY_LAYER_BOLT_WIDTH; col++) {
       if (s_bolt[row][col] == '#') {
@@ -94,14 +120,15 @@ void battery_layer_render(BatteryLayerRef battery_layer) {
   progress_bar_render(
       display, DeviceRect{.x = x, .y = y, .width = BATTERY_LAYER_BODY_WIDTH, .height = BATTERY_LAYER_BODY_HEIGHT},
       ProgressBarOptions{
-          .value = battery_layer->charging ? (int16_t)-1 : steps, // charging: just the outline
+          .value = steps,
           .max = BATTERY_LAYER_STEPS,
           .steps = BATTERY_LAYER_STEPS,
           .gap = BATTERY_LAYER_BAR_GAP,
           .padding = BATTERY_LAYER_PADDING,
       });
   if (battery_layer->charging) {
-    prv_render_bolt(display, x + (BATTERY_LAYER_BODY_WIDTH - BATTERY_LAYER_BOLT_WIDTH) / 2, y + 1);
+    prv_render_bolt(display, x + (BATTERY_LAYER_BODY_WIDTH - BATTERY_LAYER_BOLT_WIDTH) / 2,
+                    y + (BATTERY_LAYER_BODY_HEIGHT - BATTERY_LAYER_BOLT_HEIGHT) / 2);
   }
   display->endWrite(); // refreshes the panel, unless the caller has a startWrite open
 }

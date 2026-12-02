@@ -23,7 +23,7 @@ BatteryRef battery_init(BatteryOptions options) {
 }
 
 int8_t battery_get_steps(BatteryRef battery) {
-  if (!battery) {
+  if (!battery || battery_is_charging(battery)) {
     return -1;
   }
   int8_t level = device_get_battery_level(battery->device);

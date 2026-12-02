@@ -2,7 +2,7 @@
 #include "util.h"
 
 #define RUNLOOP_IDLE_MS 30000 // awake this long after the last button activity
-#define RUNLOOP_WAKE_S 300    // asleep, wake up this often to check in
+#define RUNLOOP_WAKE_S 60     // asleep, wake up this often to check in
 
 struct Runloop {
   DeviceRef device;

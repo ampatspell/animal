@@ -17,14 +17,16 @@ typedef struct {
 BatteryRef battery_init(BatteryOptions options);
 
 // The bars the battery shows for the charge now (device_get_battery_level): 0-BATTERY_LAYER_STEPS (10), rounded up so
-// any charge left shows at least one bar; -1 if the level can't be read and for NULL.
+// any charge left shows at least one bar; -1 (unknown) while battery_is_charging (the voltage says nothing about the
+// charge then), if the level can't be read and for NULL.
 int8_t battery_get_steps(BatteryRef battery);
 
 // Best guess whether it's charging (device_is_charging: rough, and right after a timer wake-up only true at the
 // voltage reached on USB). false for NULL.
 bool battery_is_charging(BatteryRef battery);
 
-// Draws the battery right away: a lightning bolt in it while battery_is_charging, else battery_get_steps bars; inside
+// Draws the battery right away: battery_get_steps bars, or while battery_is_charging just the outline with a lightning
+// bolt on top; inside
 // the caller's startWrite/endWrite (or as a partial refresh of its own). No-op for NULL.
 void battery_draw(BatteryRef battery);
 

@@ -25,8 +25,8 @@ DeviceRect battery_layer_get_frame(BatteryLayerRef battery_layer);
 // battery_layer_render. No-op for NULL.
 void battery_layer_set_steps(BatteryLayerRef battery_layer, int8_t steps);
 
-// Charging: shows a lightning bolt inside the outline instead of the bars (starts false). Drawn by the next
-// battery_layer_render. No-op for NULL.
+// Charging: shows a lightning bolt on top, taller than the outline (starts false). Drawn by the
+// next battery_layer_render. No-op for NULL.
 void battery_layer_set_charging(BatteryLayerRef battery_layer, bool charging);
 
 // Draws the battery right away (white behind it), inside the caller's startWrite/endWrite (or as a partial refresh of
