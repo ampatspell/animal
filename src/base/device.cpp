@@ -18,12 +18,17 @@
 // a drop after unplugging ends it at the next sample.
 #define BATTERY_RISE_WINDOW_S 300
 #define BATTERY_RISE_MV 15
+// Charging too at or above this: on USB the reading is ~4.30-4.32 V, a full battery off USB settles at ~4.23 V (it
+// reads above this for a few minutes after unplugging).
+#define BATTERY_ON_USB_MV 4280
+// The charge, linear between these (a full battery rests at ~4.23 V on this board).
+#define BATTERY_EMPTY_MV 3300
+#define BATTERY_FULL_MV 4200
 // A history whose newest sample is older than this is dropped: more than the runloop's 10 minutes between timer
 // wake-ups, so it carries on through them, but not through a long time without (sleep off, or no wake-ups).
 #define BATTERY_STALE_S 1500
-#define BATTERY_SAMPLES 8      // history kept: enough to reach BATTERY_RISE_WINDOW_S back at a sample a minute
-#define BATTERY_READS 8        // ADC reads averaged per sample
-#define BATTERY_ON_USB_MV 4180 // at or above: on USB power, charging or topping off
+#define BATTERY_SAMPLES 8 // history kept: enough to reach BATTERY_RISE_WINDOW_S back at a sample a minute
+#define BATTERY_READS 8   // ADC reads averaged per sample
 
 #define DEVICE_FULL_REFRESH_PASSES 2 // see device_full_refresh: the first may show the previous screen
 
@@ -216,10 +221,11 @@ int8_t device_get_battery_level(DeviceRef device) {
   if (!device) {
     return -1;
   }
-  int32_t level = M5.Power.getBatteryLevel(); // negative on errors / unsupported boards
-  if (level < 0) {
+  int32_t mv = device->battery->count > 0 ? prv_battery_sample(device, 0).mv : prv_read_battery_mv();
+  if (mv <= 0) {
     return -1;
   }
+  int32_t level = (mv - BATTERY_EMPTY_MV) * 100 / (BATTERY_FULL_MV - BATTERY_EMPTY_MV);
   return (int8_t)CLAMP(level, 0, 100);
 }
 
