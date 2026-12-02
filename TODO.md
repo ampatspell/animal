@@ -1,4 +1,4 @@
-- [ ] after periodic sleep update runs but not render if cat animation has changed
+- [ ] fix that after periodic sleep update runs but not render if cat animation has changed
 - [ ] intro screen ui
 - [x] game_update -- split it into update and draw, remove periodic update. call both methods from runloop
 - [x] show battery level and charing state in sleeping ui
